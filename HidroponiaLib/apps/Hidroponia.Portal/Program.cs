@@ -106,6 +106,9 @@ public sealed class Portal
                 case ("POST", "/api/rack-demo"): Responder(ctx, 200, RackDemo(cuerpo == "on")); break;
                 case ("POST", "/api/prueba"): Responder(ctx, 200, Prueba(cuerpo)); break;
                 case ("POST", "/api/sistema"): Responder(ctx, 200, Sistema(cuerpo)); break;
+                case ("GET", "/api/nube"): Responder(ctx, 200, EstadoNube()); break;
+                case ("POST", "/api/nube"): Responder(ctx, 200, GuardarToken(cuerpo)); break;
+                case ("POST", "/api/nube-borrar"): Responder(ctx, 200, BorrarToken()); break;
                 case ("GET", "/api/registros"): Responder(ctx, 200, Registros(q.QueryString["clave"] ?? "")); break;
                 default: Responder(ctx, 404, new { error = "No existe" }); break;
             }
@@ -378,18 +381,54 @@ public sealed class Portal
         catch (Exception ex) { pasos.Add("Nivel HW-038 + ADS1115: no responde en 0x48 — " + ex.Message); }
     }
 
+    // ================================================================== NUBE (token de GitHub)
+    // El token nunca pasa por la línea de comandos ni se guarda en el portal: se entrega por la entrada
+    // estándar a /usr/local/sbin/hidroponia-token (root), que lo prueba contra GitHub y lo escribe en
+    // /etc/hidroponia/centro.env (600). El portal solo sabe si hay token o no.
+    private const string Ayudante = "/usr/local/sbin/hidroponia-token";
+    private string? _tokenDemo;
+
+    private object EstadoNube()
+    {
+        string repo = Environment.GetEnvironmentVariable("GITHUB_REPO") is { Length: > 0 } r ? r : "alanibanpontovazquez-hash/hidroponia-firulais";
+        string pagina = $"https://{repo.Split('/')[0]}.github.io/{repo.Split('/')[1]}/";
+        bool configurado = _demo ? _tokenDemo is not null : Ejecutar("sudo", "-n", Ayudante, "--estado").Salida.Trim() == "configurado";
+        return new { repo, pagina, configurado };
+    }
+
+    private object GuardarToken(string token)
+    {
+        token = token.Trim();
+        if (!System.Text.RegularExpressions.Regex.IsMatch(token, "^(github_pat_[A-Za-z0-9_]{20,255}|ghp_[A-Za-z0-9]{30,60})$"))
+            return new { ok = false, mensaje = "Eso no parece un token de GitHub (empieza con github_pat_ o ghp_)" };
+        if (_demo) { _tokenDemo = "x"; return new { ok = true, mensaje = "(demo) Token guardado y probado ✓" }; }
+        var r = Ejecutar("sudo", new[] { "-n", Ayudante, "--guardar" }, entrada: token + "\n");
+        var linea = r.Salida.Trim().Split('\n').LastOrDefault() ?? "";
+        return new { ok = r.Codigo == 0, mensaje = r.Codigo == 0 ? linea : AyudaSudo(linea) };
+    }
+
+    private object BorrarToken()
+    {
+        if (_demo) { _tokenDemo = null; return new { ok = true, mensaje = "(demo) Token borrado" }; }
+        var r = Ejecutar("sudo", "-n", Ayudante, "--borrar");
+        return new { ok = r.Codigo == 0, mensaje = r.Codigo == 0 ? "Token borrado: la Raspberry deja de subir datos a la nube" : AyudaSudo(r.Salida) };
+    }
+
     // ================================================================== UTILIDADES
     private static string AyudaSudo(string m) =>
         m.Contains("password") || m.Contains("contraseña") || m.Contains("sudo")
             ? "Falta el permiso del portal: vuelve a ejecutar INSTALAR_EN_RASPBERRY.bat" : (m.Length > 0 ? m : "No se pudo completar");
 
-    private static (int Codigo, string Salida) Ejecutar(string archivo, params string[] argumentos)
+    private static (int Codigo, string Salida) Ejecutar(string archivo, params string[] argumentos) => Ejecutar(archivo, argumentos, null);
+
+    private static (int Codigo, string Salida) Ejecutar(string archivo, string[] argumentos, string? entrada)
     {
         try
         {
-            var psi = new ProcessStartInfo(archivo) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+            var psi = new ProcessStartInfo(archivo) { RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = entrada is not null, UseShellExecute = false };
             foreach (var a in argumentos) psi.ArgumentList.Add(a);
             using var p = Process.Start(psi)!;
+            if (entrada is not null) { p.StandardInput.Write(entrada); p.StandardInput.Close(); }
             var salida = p.StandardOutput.ReadToEndAsync();
             var error = p.StandardError.ReadToEndAsync();
             if (!p.WaitForExit(25000)) { try { p.Kill(true); } catch { } return (-1, "Tiempo agotado"); }

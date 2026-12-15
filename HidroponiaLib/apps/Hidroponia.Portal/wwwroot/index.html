@@ -151,6 +151,27 @@ footer{text-align:center;font-size:.75rem;color:var(--g);padding:14px}
         <div class="acc" style="gap:8px"><button class="azul" onclick="sistema('reiniciar')">Reiniciar Raspberry</button><button class="rojo" onclick="sistema('apagar')">Apagar Raspberry</button></div>
       </div>
       <div class="card">
+        <h2>Nube (GitHub)</h2>
+        <p class="ayuda">Para que la página de monitoreo muestre los datos reales, la Raspberry necesita un token de GitHub. Se guarda solo en la Raspberry (archivo protegido); el portal nunca lo vuelve a mostrar.</p>
+        <p style="font-size:.9rem;margin:6px 0">Estado: <b id="nubeEstado">—</b> · <a class="abrir" id="nubePagina" target="_blank" href="#">Abrir página de monitoreo ↗</a></p>
+        <details style="font-size:.84rem;color:var(--g);margin:8px 0">
+          <summary style="cursor:pointer;color:var(--v);font-weight:600">¿Cómo saco el token?</summary>
+          <ol style="padding-left:18px;margin:6px 0">
+            <li>En GitHub abre <a class="abrir" href="https://github.com/settings/personal-access-tokens/new" target="_blank">Fine-grained token nuevo ↗</a>.</li>
+            <li>Nombre: <b>firulais</b>. Expiración: la fecha de fin de semestre.</li>
+            <li>Repository access: <b>Only select repositories</b> → <b>hidroponia-firulais</b>.</li>
+            <li>Permissions → Repository permissions → <b>Contents: Read and write</b>. Nada más.</li>
+            <li><b>Generate token</b>, cópialo y pégalo aquí abajo. No lo mandes por chat ni lo guardes en otro lado.</li>
+          </ol>
+        </details>
+        <form onsubmit="guardarToken(event)" style="display:flex;gap:8px;flex-wrap:wrap">
+          <input id="token" type="password" autocomplete="off" placeholder="github_pat_…" style="flex:1;min-width:200px;font:inherit;padding:9px;border:1px solid var(--b);border-radius:10px">
+          <button>Guardar y probar</button>
+          <button type="button" class="gris" onclick="borrarToken()">Borrar</button>
+        </form>
+        <p class="ayuda" id="nubeMsg" style="margin-top:8px"></p>
+      </div>
+      <div class="card">
         <h2>Cómo entrar</h2>
         <p class="ayuda">Conecta el celular o la laptop al Wi-Fi <b>firulais</b> y abre <b>http://10.42.0.1:8000</b>. Por cable de red, usa la IP que aparece en Inicio → Raspberry.</p>
         <p class="ayuda">Para instalar una versión nueva: en la laptop, doble clic en <b>INSTALAR_EN_RASPBERRY.bat</b> del paquete.</p>
@@ -288,6 +309,29 @@ async function sistema(a) {
   if (!confirm(a === "apagar" ? "¿Apagar la Raspberry? Los relevadores quedarán apagados." : "¿Reiniciar la Raspberry?")) return;
   const d = await api("/api/sistema", a); aviso(d.mensaje, 8000);
 }
+
+async function nube() {
+  const r = await fetch("/api/nube", {headers: token ? {Authorization: "Bearer " + token} : {}});
+  if (r.status === 401) { $("nubeEstado").textContent = "entra con PIN para verlo"; return; }
+  const d = await r.json();
+  $("nubeEstado").textContent = d.configurado ? "token guardado ✓" : "sin token (la página muestra datos de ejemplo)";
+  $("nubeEstado").style.color = d.configurado ? "var(--v2)" : "#c98a00";
+  $("nubePagina").href = d.pagina;
+}
+async function guardarToken(ev) {
+  ev.preventDefault();
+  const t = $("token").value; $("token").value = "";
+  if (!t) return;
+  $("nubeMsg").textContent = "Probando el token con GitHub…";
+  const d = await api("/api/nube", t);
+  $("nubeMsg").textContent = d.mensaje; $("nubeMsg").style.color = d.ok ? "var(--v2)" : "var(--r)";
+  nube();
+}
+async function borrarToken() {
+  if (!confirm("¿Borrar el token? La Raspberry dejará de subir datos a la nube.")) return;
+  const d = await api("/api/nube-borrar", ""); $("nubeMsg").textContent = d.mensaje; nube();
+}
+document.querySelector('#tabs button[data-p=sistema]').addEventListener("click", nube);
 
 pintarSesion(); actualizar(); setInterval(actualizar, 4000);
 </script>

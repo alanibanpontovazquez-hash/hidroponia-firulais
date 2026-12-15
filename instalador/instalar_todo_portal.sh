@@ -231,6 +231,41 @@ ok "Centro, panel y control del rack nunca corren al mismo tiempo"
 
 # ---------------------------------------------------------------- 5
 paso "5/7 Permisos del portal"
+# Ayudante para guardar el token de GitHub desde el portal (lo recibe por la entrada estándar, nunca por argumentos)
+sudo tee /usr/local/sbin/hidroponia-token >/dev/null <<'AYU'
+#!/bin/bash
+# hidroponia-token --estado | --guardar (token por stdin) | --borrar      · solo root
+set -u
+ENV=/etc/hidroponia/centro.env
+[ -f "$ENV" ] || { echo "No existe $ENV: ejecuta el instalador"; exit 1; }
+case "${1:-}" in
+  --estado) grep -q '^GITHUB_TOKEN=.\+' "$ENV" && echo configurado || echo vacio; exit 0 ;;
+  --borrar) T="" ;;
+  --guardar)
+    IFS= read -r -t 10 T || { echo "No llegó el token"; exit 1; }
+    [[ "$T" =~ ^(github_pat_[A-Za-z0-9_]{20,255}|ghp_[A-Za-z0-9]{30,60})$ ]] || { echo "Formato de token inválido"; exit 1; }
+    REPO=$(grep '^GITHUB_REPO=' "$ENV" | cut -d= -f2-); REPO=${REPO:-alanibanpontovazquez-hash/hidroponia-firulais}
+    # La prueba lee el token de la entrada estándar (-K -): no aparece en la lista de procesos
+    CODIGO=$(printf 'header = "Authorization: Bearer %s"\n' "$T" | curl -s -o /dev/null -w '%{http_code}' --max-time 15 -K - "https://api.github.com/repos/$REPO")
+    case "$CODIGO" in
+      200) MSG="Token guardado y probado ✓ La Raspberry ya puede subir datos a $REPO" ;;
+      000) MSG="Token guardado, pero no se pudo probar: la Raspberry no tiene internet ahora" ;;
+      401) echo "GitHub rechazó el token (vencido o mal copiado). No se guardó."; exit 1 ;;
+      403|404) echo "El token no tiene acceso a $REPO. Revisa Repository access y Contents: Read and write. No se guardó."; exit 1 ;;
+      *) echo "GitHub respondió $CODIGO. No se guardó."; exit 1 ;;
+    esac ;;
+  *) echo "uso: hidroponia-token --estado | --guardar | --borrar"; exit 2 ;;
+esac
+TMP=$(mktemp /etc/hidroponia/.env.XXXXXX)
+T="$T" awk 'BEGIN{t=ENVIRON["T"]} /^GITHUB_TOKEN=/{print "GITHUB_TOKEN=" t; f=1; next} {print} END{if(!f) print "GITHUB_TOKEN=" t}' "$ENV" > "$TMP"
+chmod 600 "$TMP"; chown root:root "$TMP"; mv "$TMP" "$ENV"
+unset T
+systemctl try-restart hidroponia-centro.service >/dev/null 2>&1 &
+[ "${1}" = "--borrar" ] && echo "Token borrado" || echo "$MSG"
+AYU
+sudo chmod 755 /usr/local/sbin/hidroponia-token && sudo chown root:root /usr/local/sbin/hidroponia-token
+ok "Ayudante del token de GitHub (/usr/local/sbin/hidroponia-token)"
+
 SYSCTL=$(command -v systemctl); JCTL=$(command -v journalctl)
 TMP=$(mktemp)
 {
@@ -242,11 +277,12 @@ TMP=$(mktemp)
         L1+=("$JCTL -u $u -n 150 --no-pager -o short-iso")
     done
     L1+=("$SYSCTL reboot" "$SYSCTL poweroff")
+    L1+=("/usr/local/sbin/hidroponia-token --estado" "/usr/local/sbin/hidroponia-token --guardar" "/usr/local/sbin/hidroponia-token --borrar")
     (IFS=,; echo "${L1[*]}" | sed 's/,/, /g')
 } > "$TMP"
 if sudo visudo -cf "$TMP" >/dev/null; then
     sudo install -m 440 -o root -g root "$TMP" /etc/sudoers.d/hidroponia-portal
-    ok "Regla de sudo limitada a iniciar/detener los servicios del rack, ver registros, reiniciar y apagar"
+    ok "Regla de sudo limitada a iniciar/detener los servicios del rack, ver registros, guardar el token, reiniciar y apagar"
 else
     mal "La regla de sudo no pasó la revisión; el portal funcionará en solo lectura"
 fi
