@@ -40,6 +40,15 @@ SDK=$("$DOTNET" --list-sdks | tail -1 | cut -d. -f1)
 if [ -z "$SDK" ]; then mal "Hay runtime de .NET pero no SDK"; exit 1; fi
 TF=""; [ "$SDK" -lt 10 ] && TF="-p:TargetFramework=net$SDK.0"
 ok ".NET SDK $("$DOTNET" --list-sdks | tail -1 | cut -d' ' -f1)${TF:+ (se compila para net$SDK.0)}"
+if getent hosts api.nuget.org >/dev/null 2>&1; then
+    SIN_RED=0; ok "Con internet"
+else
+    SIN_RED=1; ojo "Sin internet: se compila con los paquetes que ya están guardados en la Raspberry"
+    for pq in system.device.gpio/3.2.0 microsoft.data.sqlite/9.0.0; do
+        if [ -d "$HOME/.nuget/packages/$pq" ]; then ok "Paquete guardado: ${pq%/*} ${pq#*/}"
+        else ojo "Falta el paquete ${pq%/*} ${pq#*/} (lo que lo use no compilará sin internet)"; fi
+    done
+fi
 sudo -v || { mal "Se necesita la contraseña de $YO para instalar"; exit 1; }
 ok "Permisos de administrador"
 
@@ -81,13 +90,16 @@ paso "3/7 Compilando los programas (la primera vez tarda unos minutos)"
 FALLAS=()
 publicar() {   # $1 proyecto  $2 destino  $3 nombre
     echo "   · $3 …"
-    if "$DOTNET" publish "$L/apps/$1" -c Release -o "$2" $TF -nologo -v q > /tmp/publicar_$1.log 2>&1; then
+    # Sin internet, las fuentes que no responden se ignoran y se usan los paquetes guardados (~/.nuget/packages)
+    if "$DOTNET" restore "$L/apps/$1" $TF --ignore-failed-sources -v q > /tmp/publicar_$1.log 2>&1 &&
+       "$DOTNET" publish "$L/apps/$1" -c Release -o "$2" $TF --no-restore -nologo -v q >> /tmp/publicar_$1.log 2>&1; then
         ok "$3 → $2"
     else
         FALLAS+=("$3")
         mal "$3 no compiló (detalle en /tmp/publicar_$1.log)"
-        if grep -q "NU1101\|NU1301\|Unable to load the service index" /tmp/publicar_$1.log; then
-            ojo "Faltan paquetes de NuGet: conecta la Raspberry a internet por cable una vez y vuelve a instalar"
+        if grep -q "NU1101\|NU1301\|NU1102\|Unable to load the service index" /tmp/publicar_$1.log; then
+            ojo "Faltan paquetes de NuGet: la Raspberry necesita internet UNA vez (cable o celular por USB) y volver a instalar"
+            [ -f "$2/$(basename "$1").dll" ] && ojo "Se queda funcionando la versión anterior de $3"
         fi
     fi
 }
