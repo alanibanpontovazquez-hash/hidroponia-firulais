@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Puerta automática · Equipo 8</title>
+<style>
+:root{--azul:#1f3a5f;--verde:#2f7d4f;--amar:#d69e00;--rojo:#c0392b;--gris:#5b6770;--fondo:#eef2f6}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--fondo);color:#1e2a33}
+header{background:var(--azul);color:#fff;padding:12px 18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px}
+header h1{margin:0;font-size:1.15rem}
+header span{font-size:.85rem;opacity:.85}
+main{max-width:1100px;margin:0 auto;padding:14px;display:grid;gap:14px;grid-template-columns:1.5fr 1fr}
+@media (max-width:820px){main{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid #d6dee6;border-radius:12px;padding:14px}
+.card h2{margin:0 0 10px;font-size:1rem}
+svg{width:100%;height:auto;display:block}
+.estado{font-size:1.6rem;font-weight:800;margin:4px 0}
+.CERRADA{color:var(--gris)}.ABRIENDO,.CERRANDO{color:var(--amar)}.ABIERTA{color:var(--verde)}.DETENIDA{color:var(--rojo)}
+.datos{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:.9rem}
+.datos div{background:#f5f8fb;border-radius:8px;padding:8px}
+.datos b{display:block;font-size:1.15rem}
+.botones{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px;min-height:46px;cursor:pointer;color:#fff}
+.b-abrir{background:var(--verde)}.b-cerrar{background:#34618f}.b-paro{background:var(--rojo)}.b-persona{background:#7b5ea7}
+.b-vel{background:#5b6770}
+.barra{height:12px;background:#e1e7ed;border-radius:6px;overflow:hidden;margin-top:6px}
+.barra span{display:block;height:100%;background:var(--amar)}
+ul{margin:0;padding-left:18px;font-size:.85rem;color:var(--gris)}
+footer{text-align:center;font-size:.75rem;color:var(--gris);padding:10px}
+</style>
+</head>
+<body>
+<header><h1>Simulación de puerta automática</h1><span>Equipo 8 · Raspberry Pi 4 · C# (.NET) · <b id="hora">--:--:--</b></span></header>
+<main>
+  <section class="card">
+    <h2>Vista de la puerta</h2>
+    <svg viewBox="0 0 700 380" id="esc">
+      <rect x="0" y="0" width="700" height="380" fill="#f7fafc"/>
+      <rect x="0" y="330" width="700" height="50" fill="#d9e1e8"/>
+      <!-- marco -->
+      <rect x="180" y="60" width="340" height="270" fill="#cfd8e1" stroke="#7c8b99" stroke-width="4"/>
+      <rect x="190" y="70" width="320" height="260" fill="#ffffff"/>
+      <!-- hojas corredizas -->
+      <rect id="hojaI" x="190" y="70" width="160" height="260" fill="#9cc7e8" stroke="#2e5f8a" stroke-width="3" opacity=".9"/>
+      <rect id="hojaD" x="350" y="70" width="160" height="260" fill="#9cc7e8" stroke="#2e5f8a" stroke-width="3" opacity=".9"/>
+      <!-- sensor -->
+      <rect x="320" y="34" width="60" height="22" rx="5" fill="#2b2f36"/>
+      <circle cx="337" cy="45" r="6" fill="#bfc7cf"/><circle cx="363" cy="45" r="6" fill="#bfc7cf"/>
+      <text x="350" y="24" text-anchor="middle" font-size="13" fill="#4b5563">Sensor HC-SR04</text>
+      <path id="haz" d="M350 56 L250 330 L450 330 Z" fill="#7b5ea7" opacity="0.08"/>
+      <!-- persona -->
+      <g id="persona">
+        <circle cx="0" cy="-118" r="18" fill="#e8b48a"/>
+        <rect x="-20" y="-98" width="40" height="62" rx="12" fill="#3b6ea5"/>
+        <rect x="-18" y="-38" width="14" height="40" rx="5" fill="#2c3e50"/><rect x="4" y="-38" width="14" height="40" rx="5" fill="#2c3e50"/>
+      </g>
+      <!-- regla de distancia -->
+      <line x1="560" y1="350" x2="690" y2="350" stroke="#7c8b99" stroke-width="2"/>
+      <text id="txtDist" x="625" y="372" text-anchor="middle" font-size="13" fill="#4b5563">-- cm</text>
+      <!-- motor -->
+      <rect x="40" y="70" width="110" height="60" rx="8" fill="#fff" stroke="#7c8b99" stroke-width="2"/>
+      <text x="95" y="93" text-anchor="middle" font-size="13" fill="#4b5563">Motor</text>
+      <text id="txtMotor" x="95" y="115" text-anchor="middle" font-size="14" font-weight="bold" fill="#1e2a33">detenido</text>
+    </svg>
+    <div class="barra"><span id="barra" style="width:0"></span></div>
+    <p style="font-size:.8rem;color:#5b6770;margin:6px 0 0">Apertura de la puerta (0 % cerrada · 100 % abierta)</p>
+  </section>
+  <section class="card">
+    <h2>Estado</h2>
+    <div class="estado" id="estado">--</div>
+    <div class="datos">
+      <div>Apertura<b id="pos">-- %</b></div>
+      <div>Distancia<b id="dist">-- cm</b></div>
+      <div>Presencia<b id="pres">--</b></div>
+      <div>Velocidad<b id="vel">--</b></div>
+    </div>
+    <div class="botones">
+      <button class="b-abrir" onclick="orden('abrir')">Abrir</button>
+      <button class="b-cerrar" onclick="orden('cerrar')">Cerrar</button>
+      <button class="b-paro" onclick="orden('detener')" id="bParo">Paro de emergencia</button>
+      <button class="b-persona" onclick="orden('persona')">Llega una persona</button>
+      <button class="b-vel" onclick="orden('menos')">Velocidad −</button>
+      <button class="b-vel" onclick="orden('mas')">Velocidad +</button>
+    </div>
+    <h2 style="margin-top:14px">Eventos</h2>
+    <ul id="eventos"></ul>
+  </section>
+</main>
+<footer>La página la sirve el programa en C# de la Raspberry; se abre desde el celular conectado al hotspot firulais.</footer>
+<script>
+const $ = id => document.getElementById(id);
+async function orden(o){ await fetch('/api/orden',{method:'POST',body:o}); actualizar(); }
+async function actualizar(){
+  try{
+    const f = await (await fetch('/api/estado',{cache:'no-store'})).json();
+    $('hora').textContent = new Date().toLocaleTimeString();
+    $('estado').textContent = f.estado; $('estado').className = 'estado ' + f.estado;
+    $('pos').textContent = f.posicion.toFixed(0) + ' %';
+    $('dist').textContent = f.distancia.toFixed(0) + ' cm';
+    $('pres').textContent = f.presencia ? 'Persona detectada' : 'Libre';
+    $('vel').textContent = f.velocidad + ' de 5';
+    $('bParo').textContent = f.estado === 'DETENIDA' ? 'Reanudar' : 'Paro de emergencia';
+    $('barra').style.width = f.posicion + '%';
+    const d = f.posicion / 100 * 150;                       // cada hoja se recorre hasta 150 px
+    $('hojaI').setAttribute('x', 190 - d); $('hojaD').setAttribute('x', 350 + d);
+    const x = 350 + Math.min(300, f.distancia) * 1.1 - 22;  // la persona se acerca por la derecha
+    $('persona').setAttribute('transform', `translate(${Math.min(680, x)},330)`);
+    $('haz').setAttribute('opacity', f.presencia ? 0.22 : 0.08);
+    $('txtDist').textContent = f.distancia.toFixed(0) + ' cm';
+    $('txtMotor').textContent = f.estado === 'ABRIENDO' ? '→ abriendo' : f.estado === 'CERRANDO' ? '← cerrando' : f.estado === 'DETENIDA' ? 'PARO' : 'detenido';
+    $('eventos').innerHTML = f.eventos.map(e => `<li>${e.replace(/[<>&]/g,'')}</li>`).join('');
+  }catch{ $('estado').textContent = 'Sin conexión'; }
+}
+actualizar(); setInterval(actualizar, 200);
+</script>
+</body>
+</html>

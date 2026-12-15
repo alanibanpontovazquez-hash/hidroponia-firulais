@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageId>Hidroponia.Hardware</PackageId>
+    <Description>Drivers propios para Raspberry Pi: DS18B20 (1-Wire), DHT22 (GPIO con driver del kernel), BH1750 (I2C), relevadores por GPIO y por I2C (PCF8574) e indicador de semáforo con LEDs.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Hidroponia.Dominio\Hidroponia.Dominio.csproj" />
+    <PackageReference Include="System.Device.Gpio" Version="3.2.0" />
+  </ItemGroup>
+</Project>

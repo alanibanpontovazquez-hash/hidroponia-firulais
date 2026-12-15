@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <AssemblyName>Hidroponia.Portal</AssemblyName>
+    <RootNamespace>Hidroponia.Portal</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Hidroponia.Hardware\Hidroponia.Hardware.csproj" />
+    <!-- Mismo hardware, PIN y sesiones que el centro de control -->
+    <Compile Include="..\Hidroponia.CentroControl\Hardware.cs" Link="Hardware.cs" />
+    <Compile Include="..\Hidroponia.CentroControl\Seguridad.cs" Link="Seguridad.cs" />
+    <Compile Include="..\Hidroponia.Panel\NivelAgua.cs" Link="NivelAgua.cs" />
+    <None Include="wwwroot\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

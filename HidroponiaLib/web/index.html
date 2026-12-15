@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rack de lechuga · tiempo real</title>
+<style>
+  :root {
+    --fondo: #eef3ee; --panel: #ffffff; --tinta: #1f2d2a; --tenue: #5d6f6a; --linea: #d3ded8;
+    --agua: #2f7f8f; --hoja: #3f8a2e; --hoja-claro: #dcebd3; --aviso: #a8700a; --aviso-claro: #f7ead0;
+    --alerta: #b5452f; --alerta-claro: #f6ded8; --neutro-claro: #e9eeec;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fondo: #142120; --panel: #1b2b29; --tinta: #e6eeeb; --tenue: #9fb3ad; --linea: #2e4440;
+      --agua: #5fb3c4; --hoja: #86c46b; --hoja-claro: #24392a; --aviso: #e2a93b; --aviso-claro: #3a2e15;
+      --alerta: #ef8a73; --alerta-claro: #3d2420; --neutro-claro: #22332f;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fondo); color: var(--tinta);
+         font-family: "Segoe UI Variable Text", "Segoe UI", "Noto Sans", Roboto, sans-serif; line-height: 1.45; }
+  .num { font-variant-numeric: tabular-nums; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--agua); outline-offset: 2px; }
+  .envoltura { max-width: 1120px; margin: 0 auto; padding: 22px 18px 40px; }
+
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px 20px; margin-bottom: 18px; }
+  h1 { margin: 0; font-size: 1.85rem; line-height: 1.15; letter-spacing: -0.01em; }
+  .sub { margin: 4px 0 0; color: var(--tenue); }
+  .estado { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px;
+            background: var(--panel); border: 1px solid var(--linea); font-size: .92rem; }
+  .punto { width: 10px; height: 10px; border-radius: 50%; background: var(--hoja); }
+  .estado.vivo .punto { animation: latido 2s ease-in-out infinite; }
+  .estado.viejo .punto { background: var(--aviso); }
+  .estado.demo .punto { background: var(--tenue); }
+  @keyframes latido { 50% { opacity: .35; } }
+  .aviso-demo { background: var(--aviso-claro); border-left: 4px solid var(--aviso); border-radius: 6px; padding: 10px 14px; margin: 0 0 16px; }
+  .aviso-demo[hidden] { display: none; }
+
+  /* Tarjetas de sensores */
+  .sensores { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  @media (max-width: 920px) { .sensores { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 480px) { .sensores { grid-template-columns: 1fr; } }
+  .tarjeta { background: var(--panel); border: 1px solid var(--linea); border-radius: 16px; padding: 14px 16px 16px;
+             border-top: 5px solid var(--linea); display: flex; flex-direction: column; gap: 6px; }
+  .tarjeta.verde { border-top-color: var(--hoja); }
+  .tarjeta.amarillo { border-top-color: var(--aviso); }
+  .tarjeta.rojo { border-top-color: var(--alerta); }
+  .tarjeta .cab { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .tarjeta h2 { margin: 0; font-size: .98rem; }
+  .tarjeta .modelo { font-size: .78rem; color: var(--tenue); }
+  .valor { font-size: 2.3rem; font-weight: 700; line-height: 1.1; }
+  .valor small { font-size: 1rem; color: var(--tenue); font-weight: 600; margin-left: 3px; }
+  .chip { align-self: flex-start; font-size: .8rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--neutro-claro); color: var(--tenue); }
+  .chip.verde { background: var(--hoja-claro); color: var(--hoja); }
+  .chip.amarillo { background: var(--aviso-claro); color: var(--aviso); }
+  .chip.rojo { background: var(--alerta-claro); color: var(--alerta); }
+  .banda { position: relative; height: 12px; border-radius: 6px; background: var(--alerta-claro); margin-top: 4px; overflow: hidden; }
+  .banda .tol { position: absolute; top: 0; bottom: 0; background: var(--aviso-claro); }
+  .banda .ide { position: absolute; top: 0; bottom: 0; background: var(--hoja-claro); border-left: 2px solid var(--hoja); border-right: 2px solid var(--hoja); }
+  .banda .marca { position: absolute; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: var(--tinta); border-radius: 2px; transition: left .5s; }
+  .tarjeta p { margin: 0; font-size: .85rem; color: var(--tenue); }
+  .tarjeta p.error { color: var(--alerta); font-weight: 600; }
+
+  /* Fila inferior */
+  .fila { display: grid; grid-template-columns: 340px 1fr; gap: 14px; margin-top: 14px; }
+  @media (max-width: 920px) { .fila { grid-template-columns: 1fr; } }
+  .caja { background: var(--panel); border: 1px solid var(--linea); border-radius: 16px; padding: 16px 18px; }
+  .caja h2 { margin: 0 0 12px; font-size: 1.05rem; }
+  .semaforo { display: flex; align-items: center; gap: 16px; }
+  .focos { display: flex; flex-direction: column; gap: 8px; padding: 10px 9px; border-radius: 22px; background: #1d2321; }
+  .foco { width: 28px; height: 28px; border-radius: 50%; opacity: .2; transition: opacity .3s, box-shadow .3s; }
+  .foco.r { background: #e5484d; color: #e5484d; } .foco.a { background: #f5b700; color: #f5b700; } .foco.v { background: #3fbf5f; color: #3fbf5f; }
+  .foco.on { opacity: 1; box-shadow: 0 0 14px 3px currentColor; }
+  .semaforo b { display: block; font-size: 1.15rem; }
+  .semaforos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .semaforos .semaforo { flex-direction: column; gap: 8px; text-align: center; background: var(--fondo); border-radius: 12px; padding: 10px 6px; }
+  .semaforos .focos { flex-direction: row; gap: 5px; padding: 5px 7px; }
+  .semaforos .semaforo { min-width: 0; }
+  .semaforos .foco { width: 16px; height: 16px; }
+  .semaforos b { font-size: 1rem; }
+  .semaforo span { color: var(--tenue); font-size: .88rem; }
+  .actuadores { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0; }
+  .act { border-radius: 12px; padding: 10px 12px; background: var(--fondo); }
+  .act span { display: block; font-size: .8rem; color: var(--tenue); }
+  .act b { font-size: 1.05rem; }
+  .act.on b { color: var(--hoja); }
+  .progreso { height: 10px; border-radius: 5px; background: var(--neutro-claro); overflow: hidden; margin: 6px 0 4px; }
+  .progreso div { height: 100%; background: var(--hoja); transition: width .5s; }
+  .nota { color: var(--tenue); font-size: .86rem; margin: 0; }
+  .derecha { display: flex; flex-direction: column; gap: 14px; }
+  .selector { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .selector button { border: 1px solid var(--linea); background: transparent; border-radius: 999px; padding: 4px 12px; font-size: .88rem; }
+  .selector button[aria-pressed="true"] { background: var(--agua); border-color: var(--agua); color: #fff; }
+  #grafica svg { width: 100%; height: auto; display: block; }
+  #grafica text { fill: var(--tenue); font-size: 11px; }
+  .alertas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .alertas li { border-radius: 10px; padding: 9px 12px; background: var(--hoja-claro); font-size: .92rem; }
+  .alertas li.aviso { background: var(--aviso-claro); }
+  .alertas li.critico { background: var(--alerta-claro); }
+  .alertas b { display: block; }
+  @media (prefers-reduced-motion: reduce) { .estado.vivo .punto { animation: none; } .banda .marca, .foco, .progreso div { transition: none; } }
+</style>
+</head>
+<body>
+<div class="envoltura">
+  <header>
+    <div>
+      <h1>Rack de lechuga romana</h1>
+      <p class="sub" id="sub">Cargando…</p>
+    </div>
+    <div class="estado" id="estado" role="status"><span class="punto"></span><span id="estadoTxt">Conectando…</span></div>
+  </header>
+  <p class="aviso-demo" id="avisoDemo" hidden></p>
+
+  <section class="sensores" id="sensores" aria-label="Lecturas de los sensores"></section>
+
+  <div class="fila">
+    <section class="caja">
+      <h2>Estado del rack</h2>
+      <div class="semaforos" role="status" aria-live="polite">
+        <div class="semaforo" id="semAgua"><span>Agua<br>DS18B20</span>
+          <div class="focos" aria-hidden="true"><div class="foco r"></div><div class="foco a"></div><div class="foco v"></div></div><b>—</b></div>
+        <div class="semaforo" id="semLuz"><span>Luz<br>BH1750</span>
+          <div class="focos" aria-hidden="true"><div class="foco r"></div><div class="foco a"></div><div class="foco v"></div></div><b>—</b></div>
+        <div class="semaforo" id="semAire"><span>Aire<br>DHT22</span>
+          <div class="focos" aria-hidden="true"><div class="foco r"></div><div class="foco a"></div><div class="foco v"></div></div><b>—</b></div>
+      </div>
+      <p class="nota" id="ledDet"></p>
+      <div class="actuadores">
+        <div class="act" id="actBomba"><span>Bomba (K1)</span><b>—</b></div>
+        <div class="act" id="actLamp"><span>Lámparas (K2)</span><b>—</b></div>
+      </div>
+      <h2>Cultivo</h2>
+      <p class="nota" id="cultivoTxt"></p>
+      <div class="progreso"><div id="barra" style="width:0"></div></div>
+      <p class="nota" id="cosechaTxt"></p>
+    </section>
+    <div class="derecha">
+      <section class="caja">
+        <h2>Últimas 24 horas</h2>
+        <div class="selector" id="selector"></div>
+        <div id="grafica"></div>
+      </section>
+      <section class="caja">
+        <h2>Alertas</h2>
+        <ul class="alertas" id="alertas"></ul>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const URL_DATOS = "api/datos.json";
+  const CADA_MS = 3000;
+  const ORDEN = ["temperaturaAgua", "temperaturaAire", "humedad", "luz"];
+  const CORTO = { temperaturaAgua: "Agua", temperaturaAire: "Aire", humedad: "Humedad", luz: "Luz" };
+  const TEXTO_ESTADO = { verde: "Ideal", amarillo: "Vigilar", rojo: "Peligro para la planta" };
+  const MADURACION = { EnCrecimiento: "en crecimiento", ListoParaCosechar: "lista para cosechar", CosechaAtrasada: "cosecha atrasada" };
+  const $ = id => document.getElementById(id);
+  let datos = null, fuente = "ninguna", variable = "temperaturaAgua";
+
+  // ---------- Datos de demostración (si el panel no está corriendo) ----------
+  function demo() {
+    const ahora = new Date(), s = ahora.getTime() / 1000;
+    const onda = (c, a, p) => +(c + a * Math.sin(s * 2 * Math.PI / p)).toFixed(1);
+    const lec = (nombre, unidad, sensor, valor, ideal, tol) => {
+      const estado = valor >= ideal[0] && valor <= ideal[1] ? "verde" : valor >= tol[0] && valor <= tol[1] ? "amarillo" : "rojo";
+      return { nombre, unidad, sensor, valor, estado, mensaje: estado === "verde" ? "Dentro del rango ideal" : "Fuera del rango ideal", error: null, ideal, tolerable: tol };
+    };
+    const hist = [];
+    for (let i = 288; i >= 0; i--) {
+      const t = new Date(ahora - i * 300000), h = t.getHours() + t.getMinutes() / 60;
+      hist.push({ t: t.toISOString().slice(0, 19), temperaturaAgua: +(20.5 + 1.8 * Math.sin((h - 9) / 24 * 6.28)).toFixed(1),
+                  temperaturaAire: +(21 + 2.5 * Math.sin((h - 10) / 24 * 6.28)).toFixed(1), humedad: +(58 + 8 * Math.sin(h / 24 * 6.28)).toFixed(1),
+                  luz: h >= 6 && h < 20 ? 15000 + Math.round(3000 * Math.sin(h)) : 40 });
+    }
+    const agua = lec("Temperatura del agua", "°C", "DS18B20", onda(21.5, 4.5, 90), [18, 22], [15, 25]);
+    return {
+      actualizado: ahora.toISOString(), simulado: true, demo: true,
+      cultivo: { planta: "Lechuga romana", plantas: 12, siembra: "2026-11-01", dia: 19, etapa: "Crecimiento vegetativo", horasLuz: 16,
+                 maduracion: "EnCrecimiento", porcentaje: 63.3, cosechaDesde: "2026-12-01", cosechaHasta: "2026-12-11" },
+      lecturas: { temperaturaAgua: agua,
+                  temperaturaAire: lec("Temperatura del aire", "°C", "DHT22", onda(21, 1.5, 300), [16, 24], [10, 28]),
+                  humedad: lec("Humedad del aire", "%", "DHT22", onda(60, 6, 240), [50, 70], [40, 80]),
+                  luz: lec("Luminosidad", "lx", "BH1750", Math.round(onda(16000, 5000, 200)), [10000, 25000], [5000, 40000]) },
+      led: agua.estado, actuadores: { bomba: ahora.getMinutes() % 30 < 10, lamparas: true, periodoDeLuz: true },
+      semaforos: { agua: agua.estado, luz: "verde", aire: "verde" },
+      horario: { inicioLuz: "06:00", finLuz: "22:00", horasLuz: 16 },
+      riego: { cicloMin: 30, minutosAhora: 10, porcentajeAhora: 33, minutosDia: 10, porcentajeDia: 33, minutosNoche: 5, porcentajeNoche: 17 },
+      alertas: [], historial: hist
+    };
+  }
+
+  async function actualizar() {
+    try {
+      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 4000);
+      const r = await fetch(URL_DATOS + "?t=" + Date.now(), { cache: "no-store", signal: ctl.signal });
+      clearTimeout(t);
+      if (!r.ok) throw new Error(r.status);
+      const j = await r.json();
+      if (!j.lecturas) throw new Error("formato");
+      datos = j; fuente = "raspberry";
+    } catch (e) {
+      if (fuente !== "raspberry") { datos = demo(); fuente = "demo"; }
+    }
+    pintar();
+  }
+
+  const hora = iso => new Date(iso).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const fecha = iso => new Date(iso + "T00:00:00").toLocaleDateString("es-MX", { day: "numeric", month: "long" });
+  const fmt = (v, u) => v == null ? "—" : (u === "lx" ? Math.round(v).toLocaleString("es-MX") : (+v).toFixed(1));
+
+  function pintarEstado() {
+    const e = $("estado"), t = $("estadoTxt"), av = $("avisoDemo");
+    e.classList.remove("vivo", "viejo", "demo");
+    if (!datos) return;
+    if (fuente === "demo") {
+      e.classList.add("demo"); t.textContent = "Modo demostración"; av.hidden = false;
+      av.textContent = "No se encontró api/datos.json. Se muestran datos de ejemplo; inicia el panel en la Raspberry con: dotnet run --project apps/Hidroponia.Panel";
+      return;
+    }
+    av.hidden = true;
+    const edad = (Date.now() - new Date(datos.actualizado).getTime()) / 1000;
+    if (edad > 20) { e.classList.add("viejo"); t.textContent = "Sin datos nuevos desde las " + hora(datos.actualizado); }
+    else { e.classList.add("vivo"); t.textContent = "En vivo · " + hora(datos.actualizado) + (datos.simulado ? " (simulado)" : ""); }
+  }
+
+  function pintarSensores() {
+    $("sensores").innerHTML = ORDEN.map(k => {
+      const s = datos.lecturas[k]; if (!s) return "";
+      const estado = s.estado || "";
+      let chip, chipClase = estado;
+      if (s.error && s.valor == null) { chip = "Sin conexión"; chipClase = ""; }
+      else if (!estado) { chip = "Sin evaluar"; }
+      else chip = TEXTO_ESTADO[estado];
+      let banda = "";
+      if (s.ideal && s.tolerable) {
+        const pad = (s.tolerable[1] - s.tolerable[0]) * 0.25;
+        const a = s.tolerable[0] - pad, b = s.tolerable[1] + pad, p = v => Math.max(0, Math.min(100, (v - a) / (b - a) * 100));
+        banda = `<div class="banda" aria-hidden="true">
+          <div class="tol" style="left:${p(s.tolerable[0])}%;width:${p(s.tolerable[1]) - p(s.tolerable[0])}%"></div>
+          <div class="ide" style="left:${p(s.ideal[0])}%;width:${p(s.ideal[1]) - p(s.ideal[0])}%"></div>
+          ${s.valor == null ? "" : `<div class="marca" style="left:${p(s.valor)}%"></div>`}</div>`;
+      }
+      const rango = s.ideal ? `Ideal ${fmt(s.ideal[0], s.unidad)}–${fmt(s.ideal[1], s.unidad)} ${s.unidad}` : "";
+      const pie = s.error && s.valor == null ? `<p class="error">${s.error}</p>` : `<p>${s.mensaje || rango}</p>`;
+      return `<article class="tarjeta ${estado}">
+        <div class="cab"><h2>${s.nombre}</h2><span class="modelo">${s.sensor}</span></div>
+        <div class="valor num">${fmt(s.valor, s.unidad)}<small>${s.unidad}</small></div>
+        <span class="chip ${chipClase}">${chip}</span>${banda}${pie}</article>`;
+    }).join("");
+  }
+
+  function pintarRack() {
+    const sem = datos.semaforos || { agua: datos.led };
+    for (const [id, color] of [["semAgua", sem.agua], ["semLuz", sem.luz], ["semAire", sem.aire]]) {
+      $(id).querySelectorAll(".foco").forEach(f => f.classList.toggle("on",
+        (color === "rojo" && f.classList.contains("r")) || (color === "amarillo" && f.classList.contains("a")) || (color === "verde" && f.classList.contains("v"))));
+      $(id).querySelector("b").textContent = color ? color[0].toUpperCase() + color.slice(1) : "Apagado";
+    }
+    const a = datos.actuadores || {};
+    const h = datos.horario, rg = datos.riego;
+    $("ledDet").textContent = (sem.luz == null && a.periodoDeLuz === false ? "De noche el semáforo de la luz se apaga (no se evalúa). " : "")
+      + "Verde: rango ideal · Amarillo: vigilar · Rojo: fuera del tolerable · Apagado: sensor sin lectura.";
+    const txtBomba = rg ? `${rg.minutosAhora} de cada ${rg.cicloMin} min (${rg.porcentajeAhora} %) · día ${rg.porcentajeDia} % · noche ${rg.porcentajeNoche} %` : "";
+    const txtLamp = h ? `${h.inicioLuz}–${h.finLuz} (${h.horasLuz} h)` : (a.periodoDeLuz ? "horario de luz" : "fuera de horario");
+    for (const [id, on, extra] of [["actBomba", a.bomba, txtBomba], ["actLamp", a.lamparas, txtLamp]]) {
+      $(id).classList.toggle("on", !!on);
+      const pl = id === "actLamp" ? "s" : "";
+      $(id).querySelector("b").textContent = (on ? "Encendida" : "Apagada") + pl;
+      let sm = $(id).querySelector("small");
+      if (!sm) { sm = document.createElement("small"); sm.style.display = "block"; sm.style.color = "var(--tenue)"; $(id).appendChild(sm); }
+      sm.textContent = extra;
+    }
+    const c = datos.cultivo;
+    if (c) {
+      $("sub").textContent = `${c.plantas} plantas · día ${c.dia} · ${c.etapa}`;
+      $("cultivoTxt").textContent = `${c.planta}, sembrada el ${fecha(c.siembra)}. Etapa: ${c.etapa} (${c.horasLuz} h de luz). Estado: ${MADURACION[c.maduracion] || c.maduracion}.`;
+      $("barra").style.width = c.porcentaje + "%";
+      $("cosechaTxt").textContent = `${c.porcentaje} % hacia la cosecha · ventana del ${fecha(c.cosechaDesde)} al ${fecha(c.cosechaHasta)}`;
+    }
+  }
+
+  function pintarSelector() {
+    $("selector").innerHTML = ORDEN.map(k => `<button type="button" data-k="${k}" aria-pressed="${k === variable}">${CORTO[k]}</button>`).join("");
+    $("selector").querySelectorAll("button").forEach(b => b.onclick = () => { variable = b.dataset.k; pintarSelector(); pintarGrafica(); });
+  }
+
+  function pintarGrafica() {
+    const H = (datos.historial || []).filter(p => p[variable] != null), s = datos.lecturas[variable] || {};
+    if (H.length < 2) { $("grafica").innerHTML = `<p class="nota">El historial aparece cuando el panel lleva unos minutos guardando lecturas.</p>`; return; }
+    const W = 640, Ht = 220, ml = 46, mr = 10, mt = 10, mb = 26;
+    const vals = H.map(p => p[variable]);
+    let lo = Math.min(...vals), hi = Math.max(...vals);
+    if (s.ideal) { lo = Math.min(lo, s.ideal[0]); hi = Math.max(hi, s.ideal[1]); }
+    const pad = (hi - lo) * 0.15 || 1; lo -= pad; hi += pad;
+    const t0 = new Date(H[0].t).getTime(), t1 = new Date(H[H.length - 1].t).getTime();
+    const X = t => ml + (t - t0) / Math.max(1, t1 - t0) * (W - ml - mr);
+    const Y = v => mt + (1 - (v - lo) / (hi - lo)) * (Ht - mt - mb);
+    let g = `<svg viewBox="0 0 ${W} ${Ht}" role="img" aria-label="Historial de ${s.nombre || variable}">`;
+    if (s.ideal) {
+      g += `<rect x="${ml}" y="${Y(s.ideal[1])}" width="${W - ml - mr}" height="${Y(s.ideal[0]) - Y(s.ideal[1])}" fill="var(--hoja-claro)"/>`;
+      for (const v of s.ideal) g += `<line x1="${ml}" x2="${W - mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--hoja)" stroke-dasharray="3 4"/><text x="${ml - 6}" y="${Y(v) + 4}" text-anchor="end">${fmt(v, s.unidad)}</text>`;
+    }
+    g += `<polyline fill="none" stroke="var(--agua)" stroke-width="2.2" stroke-linejoin="round" points="${H.map(p => X(new Date(p.t).getTime()).toFixed(1) + "," + Y(p[variable]).toFixed(1)).join(" ")}"/>`;
+    for (let i = 0; i <= 4; i++) {
+      const t = t0 + (t1 - t0) * i / 4;
+      g += `<text x="${X(t)}" y="${Ht - 6}" text-anchor="${i === 0 ? "start" : i === 4 ? "end" : "middle"}">${new Date(t).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}</text>`;
+    }
+    $("grafica").innerHTML = g + "</svg>";
+  }
+
+  function pintarAlertas() {
+    const lista = [...(datos.alertas || [])];
+    for (const k of ORDEN) { const s = datos.lecturas[k]; if (s && s.error && s.valor == null) lista.push({ nivel: "aviso", titulo: `${s.sensor} sin conexión`, texto: s.error }); }
+    $("alertas").innerHTML = lista.length
+      ? lista.map(a => `<li class="${a.nivel}"><b>${a.titulo}</b>${a.texto}</li>`).join("")
+      : `<li><b>Todo en rango</b>Las variables medidas están dentro de los valores ideales para esta etapa.</li>`;
+  }
+
+  function pintar() {
+    pintarEstado();
+    if (!datos) return;
+    pintarSensores(); pintarRack(); pintarSelector(); pintarGrafica(); pintarAlertas();
+  }
+
+  actualizar();
+  setInterval(actualizar, CADA_MS);
+  setInterval(pintarEstado, 5000);
+})();
+</script>
+</body>
+</html>

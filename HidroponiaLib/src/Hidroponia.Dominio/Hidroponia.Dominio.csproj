@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageId>Hidroponia.Dominio</PackageId>
+    <Description>Modelos de dominio del sistema de hidroponía: Planta, Cultivo, etapas de crecimiento y umbrales. No depende de ningún hardware.</Description>
+  </PropertyGroup>
+</Project>

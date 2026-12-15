@@ -1,0 +1,59 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{7089ED32-AA17-4DA5-B2B9-74E4AFBB131E}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hidroponia.Dominio", "src\Hidroponia.Dominio\Hidroponia.Dominio.csproj", "{B62A16E9-1E70-49CB-89C3-BB5E21ED9BB8}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hidroponia.Hardware", "src\Hidroponia.Hardware\Hidroponia.Hardware.csproj", "{827C25CE-B17C-46A9-B66D-16E70E3B247B}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "apps", "apps", "{0B3D5A80-1B07-456C-9FD1-ECF358709673}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hidroponia.Demo", "apps\Hidroponia.Demo\Hidroponia.Demo.csproj", "{9593237C-252F-4CFE-A91C-7D2E21A05801}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{AFD020AE-8808-4CA2-9895-42D5C04DB4AA}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hidroponia.Pruebas", "tests\Hidroponia.Pruebas\Hidroponia.Pruebas.csproj", "{2ECEF559-0A2E-49DF-8202-980DEF4EDEFF}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hidroponia.Panel", "apps\Hidroponia.Panel\Hidroponia.Panel.csproj", "{3CADC478-C84C-439B-8A23-9A89A10EF796}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{B62A16E9-1E70-49CB-89C3-BB5E21ED9BB8}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B62A16E9-1E70-49CB-89C3-BB5E21ED9BB8}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B62A16E9-1E70-49CB-89C3-BB5E21ED9BB8}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B62A16E9-1E70-49CB-89C3-BB5E21ED9BB8}.Release|Any CPU.Build.0 = Release|Any CPU
+		{827C25CE-B17C-46A9-B66D-16E70E3B247B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{827C25CE-B17C-46A9-B66D-16E70E3B247B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{827C25CE-B17C-46A9-B66D-16E70E3B247B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{827C25CE-B17C-46A9-B66D-16E70E3B247B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9593237C-252F-4CFE-A91C-7D2E21A05801}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9593237C-252F-4CFE-A91C-7D2E21A05801}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9593237C-252F-4CFE-A91C-7D2E21A05801}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9593237C-252F-4CFE-A91C-7D2E21A05801}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2ECEF559-0A2E-49DF-8202-980DEF4EDEFF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2ECEF559-0A2E-49DF-8202-980DEF4EDEFF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2ECEF559-0A2E-49DF-8202-980DEF4EDEFF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2ECEF559-0A2E-49DF-8202-980DEF4EDEFF}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3CADC478-C84C-439B-8A23-9A89A10EF796}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3CADC478-C84C-439B-8A23-9A89A10EF796}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3CADC478-C84C-439B-8A23-9A89A10EF796}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3CADC478-C84C-439B-8A23-9A89A10EF796}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{B62A16E9-1E70-49CB-89C3-BB5E21ED9BB8} = {7089ED32-AA17-4DA5-B2B9-74E4AFBB131E}
+		{827C25CE-B17C-46A9-B66D-16E70E3B247B} = {7089ED32-AA17-4DA5-B2B9-74E4AFBB131E}
+		{9593237C-252F-4CFE-A91C-7D2E21A05801} = {0B3D5A80-1B07-456C-9FD1-ECF358709673}
+		{2ECEF559-0A2E-49DF-8202-980DEF4EDEFF} = {AFD020AE-8808-4CA2-9895-42D5C04DB4AA}
+		{3CADC478-C84C-439B-8A23-9A89A10EF796} = {0B3D5A80-1B07-456C-9FD1-ECF358709673}
+	EndGlobalSection
+EndGlobal

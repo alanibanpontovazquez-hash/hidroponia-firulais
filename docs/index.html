@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2f6b3a">
+<meta name="description" content="Monitoreo en la nube del ciclo de vida del rack hidropónico firulais (Equipo 8, TESE).">
+<title>Hidroponía firulais · Monitoreo del ciclo de vida</title>
+<style>
+:root{--verde:#2f7d4f;--amar:#d69e00;--rojo:#c0392b;--gris:#5b6770;--fondo:#f3f5f2;--tarjeta:#fff;--borde:#dde3dc;--txt:#1e2a22;--azul:#2e5f8a}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--fondo);color:var(--txt)}
+header{background:linear-gradient(120deg,#2f6b3a,#3d7a3d);color:#fff;padding:16px}
+header h1{margin:0;font-size:1.2rem}
+header p{margin:4px 0 0;font-size:.85rem;opacity:.9}
+.chip{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.78rem;font-weight:600;background:#fff;color:#2f6b3a;margin-top:6px}
+.chip.mal{color:var(--rojo)}
+main{max-width:1150px;margin:0 auto;padding:14px;display:grid;gap:14px}
+.card{background:var(--tarjeta);border:1px solid var(--borde);border-radius:12px;padding:14px;min-width:0}
+.card h2{margin:0 0 10px;font-size:1.02rem}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(165px,1fr))}
+.dos{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.lect{border-left:6px solid #bbb}
+.lect .nom{font-size:.78rem;color:var(--gris)}.lect .val{font-size:1.6rem;font-weight:700;margin:4px 0}.lect .msg{font-size:.76rem;color:var(--gris)}
+.verde{border-left-color:var(--verde)}.amarillo{border-left-color:var(--amar)}.rojo,.falla{border-left-color:var(--rojo)}
+.linea{position:relative;display:flex;height:46px;margin:8px 0 28px}
+.linea div:first-child{border-radius:8px 0 0 8px}.linea div:nth-last-child(2){border-radius:0 8px 8px 0}
+.linea div{display:flex;align-items:center;justify-content:center;font-size:.72rem;color:#fff;text-align:center;padding:2px;border-right:2px solid #fff}
+.hoy{position:absolute;top:-4px;bottom:-22px;width:3px;background:var(--rojo)}
+.hoy span{position:absolute;bottom:0;left:6px;}.hoy.der span{left:auto;right:6px}
+.hoy span{white-space:nowrap;font-size:.72rem;color:var(--rojo);font-weight:700}
+.barra{height:12px;background:#e3e7e2;border-radius:6px;overflow:hidden}.barra span{display:block;height:100%;background:var(--verde)}
+.datos{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;font-size:.86rem;margin-top:10px}
+.datos b{display:block;font-size:1.05rem}
+.sema{display:flex;gap:22px;flex-wrap:wrap}.sema div{text-align:center;font-size:.8rem}
+.foco{width:34px;height:34px;border-radius:50%;margin:0 auto 4px;background:#ccc;border:3px solid #999}
+.foco.verde{background:#3fbf5f}.foco.amarillo{background:#f2c200}.foco.rojo,.foco.falla{background:#e74c3c}
+svg{width:100%;height:auto;display:block}
+.leyenda{font-size:.75rem;color:var(--gris);display:flex;gap:12px;flex-wrap:wrap}
+.leyenda i{display:inline-block;width:12px;height:3px;vertical-align:middle;margin-right:4px}
+.tabla{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.82rem}td,th{padding:6px;border-bottom:1px solid var(--borde);text-align:left;white-space:nowrap}
+#hilos td{white-space:normal}
+.aviso{padding:8px 10px;border-radius:8px;margin:6px 0;font-size:.85rem;background:#fff6dc;border:1px solid #f0d88a}.aviso.critico{background:#fde8e6;border-color:#f2b2aa}
+.nota{font-size:.8rem;color:var(--gris)}
+.banda{background:#fff6dc;border:1px solid #f0d88a;border-radius:10px;padding:10px;font-size:.85rem}
+footer{text-align:center;font-size:.75rem;color:var(--gris);padding:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Sistema de Hidroponía Inteligente · Rack firulais</h1>
+  <p>Monitoreo en la nube del ciclo de vida · Equipo 8 · Tópicos Avanzados de Programación · TESE</p>
+  <span class="chip" id="conexion">Cargando…</span>
+</header>
+<main>
+  <div class="banda" id="banda" hidden></div>
+
+  <section class="card">
+    <h2 id="titulo">Ciclo de vida del cultivo</h2>
+    <div class="linea" id="etapas"></div>
+    <div class="barra"><span id="madura" style="width:0"></span></div>
+    <div class="datos" id="resumen"></div>
+  </section>
+
+  <section class="grid" id="lecturas"></section>
+
+  <div class="dos">
+    <section class="card"><h2>Semáforos del rack</h2><div class="sema" id="semaforos"></div><p class="nota" id="actuadores"></p></section>
+    <section class="card"><h2>Alertas</h2><div id="alertas"></div></section>
+  </div>
+
+  <div class="dos">
+    <section class="card"><h2>Temperatura (últimos 14 días)</h2><div id="gTemp"></div>
+      <div class="leyenda"><span><i style="background:#2e5f8a"></i>Agua</span><span><i style="background:#d35400"></i>Aire</span></div></section>
+    <section class="card"><h2>Humedad y nivel de agua</h2><div id="gHum"></div>
+      <div class="leyenda"><span><i style="background:#16a085"></i>Humedad %</span><span><i style="background:#8e44ad"></i>Nivel %</span></div></section>
+    <section class="card"><h2>Luz (lux)</h2><div id="gLuz"></div>
+      <div class="leyenda"><span><i style="background:#d69e00"></i>Luminosidad</span></div></section>
+    <section class="card"><h2>Centro de control (hilos)</h2><div id="hilos"></div></section>
+  </div>
+
+  <section class="card">
+    <h2>Bitácora diaria desde la siembra</h2>
+    <div class="tabla"><table><thead><tr><th>Fecha</th><th>Día</th><th>Etapa</th><th>Agua °C</th><th>Aire °C</th><th>Humedad</th><th>Luz máx.</th><th>Bomba</th><th>Luz encendida</th><th>Tiempo en ideal</th></tr></thead><tbody id="dias"></tbody></table></div>
+  </section>
+</main>
+<footer>
+  La Raspberry Pi sube estos datos a GitHub cada 5 minutos desde su hilo de sincronización.
+  Esta página solo muestra información: el control de bomba y lámparas está únicamente en la red local del rack, protegido con PIN.
+</footer>
+<script>
+// Los datos viven en la rama «datos» del mismo repositorio
+const [usuario] = location.hostname.split('.');
+const repo = location.pathname.split('/').filter(Boolean)[0] || 'hidroponia-firulais';
+const base = location.hostname.endsWith('github.io')
+  ? `https://raw.githubusercontent.com/${usuario}/${repo}/datos/`
+  : 'datos/';                                   // para probar la página en la computadora
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const col = e => ['verde','amarillo','rojo','falla'].includes(e) ? e : '';
+const COLORES_ETAPA = ['#7fb77e', '#4e9a5b', '#2f7d4f', '#1f5f3a', '#d69e00'];
+
+async function json(nombre) {
+  const r = await fetch(base + nombre + '?t=' + Date.now(), { cache: 'no-store' });
+  if (!r.ok) throw new Error(nombre + ': ' + r.status);
+  return r.json();
+}
+
+function grafica(cont, puntos, series, opciones = {}) {
+  const W = 640, H = 220, m = { l: 40, r: 10, t: 10, b: 26 };
+  if (!puntos.length) { cont.innerHTML = '<p class="nota">Todavía no hay historial.</p>'; return; }
+  const t = puntos.map(p => new Date(p.t).getTime());
+  const vals = series.flatMap(s => puntos.map(p => p[s.k]).filter(v => v != null));
+  let min = opciones.min ?? Math.min(...vals), max = opciones.max ?? Math.max(...vals);
+  if (min === max) { min -= 1; max += 1; }
+  const x = v => m.l + (v - t[0]) / Math.max(1, t[t.length - 1] - t[0]) * (W - m.l - m.r);
+  const y = v => H - m.b - (v - min) / (max - min) * (H - m.t - m.b);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img">`;
+  for (let i = 0; i <= 4; i++) {
+    const v = min + (max - min) * i / 4, yy = y(v);
+    svg += `<line x1="${m.l}" x2="${W - m.r}" y1="${yy}" y2="${yy}" stroke="#e3e7e2"/><text x="${m.l - 4}" y="${yy + 4}" font-size="11" text-anchor="end" fill="#5b6770">${v.toFixed(opciones.dec ?? 0)}</text>`;
+  }
+  const dias = [...new Set(puntos.map(p => p.t.slice(0, 10)))];
+  dias.forEach((d, i) => { if (i % Math.ceil(dias.length / 7) === 0) { const xx = x(new Date(d + 'T00:00:00').getTime()); if (xx >= m.l) svg += `<text x="${xx}" y="${H - 8}" font-size="11" fill="#5b6770">${d.slice(5)}</text>`; } });
+  for (const s of series) {
+    let d = '', pluma = false;
+    puntos.forEach((p, i) => {
+      const v = p[s.k];
+      if (v == null) { pluma = false; return; }
+      d += (pluma ? 'L' : 'M') + x(t[i]).toFixed(1) + ' ' + y(v).toFixed(1) + ' ';
+      pluma = true;
+    });
+    svg += `<path d="${d}" fill="none" stroke="${s.c}" stroke-width="2" stroke-linejoin="round"/>`;
+  }
+  cont.innerHTML = svg + '</svg>';
+}
+
+function pintar(e, ciclo) {
+  const c = e.cultivo;
+  const min = (Date.now() - new Date(e.actualizado).getTime()) / 60000;
+  const enLinea = min < 15;
+  $('conexion').textContent = enLinea ? `En línea · actualizado hace ${Math.max(0, Math.round(min))} min` : `Sin datos nuevos desde ${new Date(e.actualizado).toLocaleString()}`;
+  $('conexion').className = 'chip' + (enLinea ? '' : ' mal');
+  $('banda').hidden = !(e.simulado || ciclo.ejemplo);
+  $('banda').textContent = 'Datos de ejemplo: la Raspberry todavía no ha subido lecturas reales a este repositorio.';
+
+  $('titulo').textContent = `Ciclo de vida · ${c.planta} (${c.cientifico || ''}) · día ${c.dia}`;
+  const total = Math.max(...c.etapas.map(x => x.hasta), 1);
+  $('etapas').innerHTML = c.etapas.map((x, i) => `<div style="flex:${x.hasta - x.desde + 1};background:${COLORES_ETAPA[i % COLORES_ETAPA.length]}">${esc(x.nombre)}<br>días ${x.desde}–${x.hasta}</div>`).join('')
+    + (() => { const pos = Math.min(99.6, c.dia / total * 100); return `<div class="hoy${pos > 60 ? ' der' : ''}" style="left:${pos}%"><span>Hoy · día ${c.dia}${c.dia > total ? ' (después de la cosecha)' : ''}</span></div>`; })();
+  $('madura').style.width = Math.min(100, c.porcentaje) + '%';
+  $('resumen').innerHTML = [
+    ['Etapa actual', c.etapa], ['Siembra', c.siembra], ['Plantas', c.plantas],
+    ['Avance del ciclo', c.porcentaje.toFixed(0) + ' %'], ['Cosecha', `${c.cosechaDesde} a ${c.cosechaHasta}`],
+    ['Horas de luz', c.horasLuz + ' h/día'], ['Maduración', { EnCrecimiento: 'En crecimiento', ListoParaCosechar: 'Lista para cosechar', CosechaAtrasada: 'Cosecha atrasada' }[c.maduracion] || c.maduracion]
+  ].map(([a, b]) => `<div>${a}<b>${esc(b)}</b></div>`).join('');
+
+  $('lecturas').innerHTML = Object.values(e.lecturas).map(l => `<div class="card lect ${col(l.estado)}">
+    <div class="nom">${esc(l.nombre)} · ${esc(l.sensor)}</div><div class="val">${l.valor ?? '--'} <small>${esc(l.unidad)}</small></div>
+    <div class="msg">${esc(l.error || l.mensaje || '')}</div></div>`).join('');
+  const s = e.semaforos;
+  $('semaforos').innerHTML = [['Agua', s.agua], ['Luz', s.luz], ['Aire', s.aire]].map(([n, v]) => `<div><div class="foco ${col(v)}"></div>${n}</div>`).join('');
+  const a = e.actuadores;
+  $('actuadores').textContent = `Bomba ${a.bomba ? 'encendida' : 'apagada'} (${a.modoBomba === 'auto' ? 'automático' : 'manual'})${a.bombaBloqueada ? ' · bloqueada por nivel bajo' : ''} · Lámparas ${a.lamparas ? 'encendidas' : 'apagadas'} (${a.modoLamparas === 'auto' ? 'automático' : 'manual'}) · horario de luz ${e.horario.inicioLuz}–${e.horario.finLuz}`;
+  $('alertas').innerHTML = e.alertas.length ? e.alertas.map(x => `<div class="aviso ${x.nivel === 'critico' ? 'critico' : ''}"><b>${esc(x.titulo)}</b><br>${esc(x.texto)}</div>`).join('') : '<p class="nota">Sin alertas: todas las variables están en su rango.</p>';
+  $('hilos').innerHTML = '<table>' + e.hilos.map(h => `<tr><td>${esc(h.nombre)}</td><td>${esc(h.descripcion)}</td><td style="color:${h.activo ? 'var(--verde)' : 'var(--rojo)'};font-weight:700">${h.activo ? 'activo' : 'detenido'}</td></tr>`).join('') + '</table>'
+    + `<p class="nota">Encendido desde ${new Date(e.encendidoDesde).toLocaleString()}</p>`;
+
+  grafica($('gTemp'), ciclo.porHora, [{ k: 'agua', c: '#2e5f8a' }, { k: 'aire', c: '#d35400' }], { dec: 1 });
+  grafica($('gHum'), ciclo.porHora, [{ k: 'humedad', c: '#16a085' }, { k: 'nivel', c: '#8e44ad' }], { min: 0, max: 100 });
+  grafica($('gLuz'), ciclo.porHora, [{ k: 'luz', c: '#d69e00' }], { min: 0 });
+  const r = (a, b) => a == null ? '--' : `${a}–${b}`;
+  $('dias').innerHTML = [...ciclo.porDia].reverse().map(d => `<tr><td>${d.fecha}</td><td>${d.dia}</td><td>${esc(d.etapa)}</td>
+    <td>${r(d.aguaMin, d.aguaMax)}</td><td>${r(d.aireMin, d.aireMax)}</td><td>${d.humedad ?? '--'} %</td><td>${d.luzMax ?? '--'} lx</td>
+    <td>${d.minutosBomba ?? 0} min</td><td>${d.horasLuz ?? 0} h</td><td>${d.porcentajeIdeal} %</td></tr>`).join('') || '<tr><td colspan="10" class="nota">Sin registros todavía.</td></tr>';
+}
+
+async function actualizar() {
+  try {
+    const [e, ciclo] = await Promise.all([json('estado.json'), json('ciclo_vida.json')]);
+    pintar(e, ciclo);
+  } catch (err) {
+    $('conexion').textContent = 'No se pudieron leer los datos (' + err.message + ')';
+    $('conexion').className = 'chip mal';
+  }
+}
+actualizar();
+setInterval(actualizar, 60000);
+</script>
+</body>
+</html>

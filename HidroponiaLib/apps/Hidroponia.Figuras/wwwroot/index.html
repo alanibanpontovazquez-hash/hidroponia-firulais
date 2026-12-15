@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor de figuras geométricas · Computación gráfica</title>
+<style>
+:root{--v:#0b3d2e;--v2:#187a4f;--az:#1d6fb8;--r:#c0392b;--g:#5b6770;--f:#eef2f0;--b:#d6dee6}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--f);color:#1e2a33}
+header{background:var(--v);color:#fff;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+header h1{margin:0;font-size:1.1rem}
+header small{opacity:.85}
+#estadoGuardado{font-size:.82rem;background:rgba(255,255,255,.14);padding:5px 10px;border-radius:999px}
+.barra{display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px;background:#fff;border-bottom:1px solid var(--b);position:sticky;top:0;z-index:4}
+.barra .sep{width:1px;background:var(--b);margin:0 4px}
+button{font:inherit;font-size:.86rem;font-weight:600;border:0;border-radius:9px;padding:8px 11px;min-height:38px;cursor:pointer;color:#fff;background:var(--v2)}
+button.sec{background:#e7eeea;color:var(--v)}
+button.rojo{background:var(--r)}
+button:disabled{opacity:.45;cursor:default}
+main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;padding:14px;max-width:1360px;margin:0 auto}
+@media (max-width:960px){main{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid var(--b);border-radius:12px;padding:12px}
+.card h2{margin:0 0 8px;font-size:.95rem}
+#lienzo{width:100%;height:auto;display:block;background:#fbfdfc;border-radius:10px;touch-action:none;user-select:none}
+.fig{cursor:move}
+.asa{fill:#fff;stroke:var(--az);stroke-width:2;cursor:nwse-resize}
+.asa.ne,.asa.sw{cursor:nesw-resize}
+.asa.rot{cursor:grab;fill:var(--az)}
+.campo{display:grid;grid-template-columns:86px 1fr 64px;gap:6px;align-items:center;margin:6px 0;font-size:.84rem}
+.campo label{color:var(--g)}
+.campo input[type=number]{width:100%;font:inherit;padding:5px;border:1px solid var(--b);border-radius:7px}
+.campo input[type=range]{width:100%}
+.campo input[type=color]{width:100%;height:32px;border:1px solid var(--b);border-radius:7px;padding:2px;background:#fff}
+.campo select{grid-column:2 / span 2;font:inherit;padding:6px;border:1px solid var(--b);border-radius:7px}
+#lista{list-style:none;margin:0;padding:0;max-height:190px;overflow:auto;font-size:.85rem}
+#lista li{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;cursor:pointer}
+#lista li:hover{background:#f1f5f3}
+#lista li.sel{background:#e0efe7;font-weight:600}
+#lista .mues{width:14px;height:14px;border-radius:3px;border:1px solid #0002}
+#lista .vin{margin-left:auto;font-size:.72rem;color:var(--az)}
+.vacio{color:var(--g);font-size:.84rem}
+table{width:100%;border-collapse:collapse;font-size:.78rem}
+td,th{padding:5px 6px;border-bottom:1px solid #edf1f4;text-align:right}
+th{color:var(--g);font-weight:600}
+td:first-child,th:first-child{text-align:left}
+tr.sel td{background:#e0efe7}
+.datos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-size:.78rem}
+.datos div{background:#f4f7f5;border-radius:8px;padding:7px;color:var(--g)}
+.datos b{display:block;font-size:1rem;color:#1e2a33}
+.ayuda{color:var(--g);font-size:.78rem;margin:6px 0 0}
+kbd{background:#eef1f4;border:1px solid #cfd6dd;border-radius:4px;padding:0 4px;font-size:.75rem}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Editor de figuras geométricas</h1><small>Computación gráfica · SCD-1027T02CE01A02 · Aguilar Mérida Eric Alexander · Equipo 8</small></div>
+  <span id="estadoGuardado">Cargando…</span>
+</header>
+<div class="barra">
+  <button onclick="agregar('rectangulo')">▭ Rectángulo</button>
+  <button onclick="agregar('circulo')">◯ Círculo</button>
+  <button onclick="agregar('triangulo')">△ Triángulo</button>
+  <button onclick="agregar('hexagono')">⬡ Hexágono</button>
+  <button onclick="agregar('estrella')">☆ Estrella</button>
+  <span class="sep"></span>
+  <button class="sec" id="bDup" onclick="duplicar()">Duplicar</button>
+  <button class="sec" id="bFrente" onclick="orden(1)">Al frente</button>
+  <button class="sec" id="bAtras" onclick="orden(-1)">Atrás</button>
+  <button class="rojo" id="bBorrar" onclick="borrar()">Eliminar</button>
+  <span class="sep"></span>
+  <button class="sec" id="bDeshacer" onclick="deshacer()">↶ Deshacer</button>
+  <button class="sec" id="bRehacer" onclick="rehacer()">↷ Rehacer</button>
+  <button class="sec" onclick="ejemplo()">Escena de ejemplo</button>
+</div>
+<main>
+  <section class="card">
+    <svg id="lienzo" viewBox="0 0 960 600">
+      <defs>
+        <pattern id="cuad" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#e3e9e6" stroke-width="1"/></pattern>
+        <pattern id="cuad5" width="100" height="100" patternUnits="userSpaceOnUse"><path d="M100 0H0V100" fill="none" stroke="#cfd9d4" stroke-width="1"/></pattern>
+      </defs>
+      <rect width="960" height="600" fill="url(#cuad)"/><rect width="960" height="600" fill="url(#cuad5)"/>
+      <g id="capaFiguras"></g>
+      <g id="capaSeleccion"></g>
+    </svg>
+    <p class="ayuda">Arrastra una figura para moverla · las esquinas cambian el tamaño (<kbd>Shift</kbd> mantiene la proporción) · el punto azul de arriba la gira (<kbd>Shift</kbd> en pasos de 15°) · flechas mueven 1 px (<kbd>Shift</kbd> 10 px) · <kbd>Supr</kbd> elimina · <kbd>Ctrl</kbd>+<kbd>Z</kbd>/<kbd>Y</kbd> deshacer/rehacer · <kbd>Ctrl</kbd>+<kbd>D</kbd> duplicar</p>
+  </section>
+
+  <aside style="display:grid;gap:14px;align-content:start">
+    <div class="card">
+      <h2>Propiedades <span id="propTipo" style="color:var(--g);font-weight:400"></span></h2>
+      <p class="vacio" id="sinSel">Selecciona o agrega una figura.</p>
+      <div id="props" hidden>
+        <div class="campo"><label>X</label><input type="range" min="0" max="960" data-bind="x"><input type="number" data-bind="x"></div>
+        <div class="campo"><label>Y</label><input type="range" min="0" max="600" data-bind="y"><input type="number" data-bind="y"></div>
+        <div class="campo"><label>Ancho</label><input type="range" min="5" max="600" data-bind="ancho"><input type="number" min="5" data-bind="ancho"></div>
+        <div class="campo"><label>Alto</label><input type="range" min="5" max="600" data-bind="alto"><input type="number" min="5" data-bind="alto"></div>
+        <div class="campo"><label>Ángulo (°)</label><input type="range" min="-180" max="180" data-bind="angulo"><input type="number" data-bind="angulo"></div>
+        <div class="campo"><label>Opacidad</label><input type="range" min="0.1" max="1" step="0.05" data-bind="opacidad"><input type="number" min="0.1" max="1" step="0.05" data-bind="opacidad"></div>
+        <div class="campo"><label>Relleno</label><input type="color" data-bind="relleno"><span></span></div>
+        <div class="campo"><label>Borde</label><input type="color" data-bind="borde"><span></span></div>
+        <div class="campo"><label>Vincular a</label>
+          <select data-bind="vinculo">
+            <option value="ninguno">Sin vínculo</option>
+            <option value="nivel">Nivel del tanque → alto</option>
+            <option value="temperatura">Temperatura del aire → color</option>
+            <option value="luz">Luz → opacidad</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Figuras (<span id="cuenta">0</span>)</h2>
+      <ul id="lista"></ul>
+    </div>
+    <div class="card">
+      <h2>Datos enlazados <small id="origen" style="color:var(--g);font-weight:400"></small></h2>
+      <div class="datos"><div>Nivel<b id="dN">--</b></div><div>Temperatura<b id="dT">--</b></div><div>Luz<b id="dL">--</b></div></div>
+      <p class="ayuda">Las figuras vinculadas cambian solas con estos valores (del control del rack en :8091, o simulados si no está corriendo).</p>
+    </div>
+  </aside>
+
+  <section class="card" style="grid-column:1/-1">
+    <h2>Tabla de datos (enlazada al mismo modelo)</h2>
+    <div style="overflow:auto"><table>
+      <thead><tr><th>Figura</th><th>X</th><th>Y</th><th>Ancho</th><th>Alto</th><th>Ángulo</th><th>Área (px²)</th><th>Perímetro (px)</th><th>Vínculo</th></tr></thead>
+      <tbody id="tabla"></tbody>
+    </table></div>
+  </section>
+</main>
+
+<script>
+"use strict";
+const NS = "http://www.w3.org/2000/svg";
+const $ = id => document.getElementById(id);
+const NOMBRE = {rectangulo: "Rectángulo", circulo: "Círculo", triangulo: "Triángulo", hexagono: "Hexágono", estrella: "Estrella"};
+const NUMERICAS = ["x", "y", "ancho", "alto", "angulo", "opacidad"];
+
+/* =====================================================================
+   1. MODELO OBSERVABLE (bindeo de datos)
+   Un solo estado: { figuras: [...], seleccion: id }. Cada cambio pasa por
+   actualizar(), que avisa a todas las vistas suscritas (lienzo, panel,
+   lista y tabla). Así ninguna vista modifica a otra directamente.
+   ===================================================================== */
+const Modelo = {
+  figuras: [], seleccion: null, datos: {}, oyentes: [],
+  suscribir(fn) { this.oyentes.push(fn); },
+  notificar() { programarDibujo(); },
+  sel() { return this.figuras.find(f => f.id === this.seleccion) || null; },
+};
+let pendiente = false;
+function programarDibujo() {                 // agrupa cambios: se dibuja 1 vez por cuadro (requestAnimationFrame)
+  if (pendiente) return; pendiente = true;
+  requestAnimationFrame(() => { pendiente = false; Modelo.oyentes.forEach(fn => fn(Modelo)); });
+}
+function actualizar(cambio, opciones = {}) {
+  if (opciones.historial !== false) guardarHistorial();
+  cambio(Modelo);
+  Modelo.notificar();
+  if (opciones.guardar !== false) guardarProgramado();
+}
+
+/* ---------- historial (deshacer / rehacer) ---------- */
+const pasado = [], futuro = [];
+let ultimaFoto = "";
+function foto() { return JSON.stringify({f: Modelo.figuras, s: Modelo.seleccion}); }
+function guardarHistorial() { const f = foto(); if (f !== ultimaFoto) { pasado.push(f); if (pasado.length > 80) pasado.shift(); futuro.length = 0; ultimaFoto = f; } }
+function restaurar(f) { const o = JSON.parse(f); Modelo.figuras = o.f; Modelo.seleccion = o.s; ultimaFoto = foto(); Modelo.notificar(); guardarProgramado(); }
+function deshacer() { if (!pasado.length) return; futuro.push(foto()); restaurar(pasado.pop()); }
+function rehacer() { if (!futuro.length) return; pasado.push(foto()); restaurar(futuro.pop()); }
+
+/* =====================================================================
+   2. GEOMETRÍA
+   Cada figura vive en su propio sistema local centrado en (0,0) y se
+   coloca con transform="translate(x,y) rotate(θ)". Las asas se calculan
+   con la misma matriz de rotación.
+   ===================================================================== */
+function puntosPoligono(tipo, w, h) {
+  const p = [];
+  if (tipo === "triangulo") return [[0, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]];
+  if (tipo === "hexagono") { for (let i = 0; i < 6; i++) { const a = Math.PI / 3 * i; p.push([w / 2 * Math.cos(a), h / 2 * Math.sin(a)]); } return p; }
+  if (tipo === "estrella") {
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + Math.PI / 5 * i, r = i % 2 ? .45 : 1; p.push([w / 2 * r * Math.cos(a), h / 2 * r * Math.sin(a)]); }
+    return p;
+  }
+  return p;
+}
+function area(f) {
+  const w = f.ancho, h = f.alto;
+  if (f.tipo === "rectangulo") return w * h;
+  if (f.tipo === "circulo") return Math.PI * w * h / 4;
+  const p = puntosPoligono(f.tipo, w, h); let s = 0;   // fórmula del área de Gauss (shoelace)
+  for (let i = 0; i < p.length; i++) { const [x1, y1] = p[i], [x2, y2] = p[(i + 1) % p.length]; s += x1 * y2 - x2 * y1; }
+  return Math.abs(s) / 2;
+}
+function perimetro(f) {
+  const w = f.ancho, h = f.alto;
+  if (f.tipo === "rectangulo") return 2 * (w + h);
+  if (f.tipo === "circulo") { const a = w / 2, b = h / 2; return Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b))); } // Ramanujan
+  const p = puntosPoligono(f.tipo, w, h); let s = 0;
+  for (let i = 0; i < p.length; i++) { const [x1, y1] = p[i], [x2, y2] = p[(i + 1) % p.length]; s += Math.hypot(x2 - x1, y2 - y1); }
+  return s;
+}
+const rad = g => g * Math.PI / 180;
+function aMundo(f, lx, ly) { const c = Math.cos(rad(f.angulo)), s = Math.sin(rad(f.angulo)); return [f.x + lx * c - ly * s, f.y + lx * s + ly * c]; }
+function aLocal(f, wx, wy) { const c = Math.cos(rad(f.angulo)), s = Math.sin(rad(f.angulo)), dx = wx - f.x, dy = wy - f.y; return [dx * c + dy * s, -dx * s + dy * c]; }
+
+/* ---------- valores visibles: aplica los vínculos con los datos del rack ---------- */
+function vista(f) {
+  const v = {...f}, d = Modelo.datos;
+  if (f.vinculo === "nivel" && d.nivel != null) v.alto = Math.max(5, f.alto * d.nivel / 100);
+  if (f.vinculo === "temperatura" && d.temperatura != null) {
+    const t = Math.min(1, Math.max(0, (d.temperatura - 15) / 20));     // 15 °C azul → 35 °C rojo
+    v.relleno = `rgb(${Math.round(40 + 200 * t)},${Math.round(110 - 60 * t)},${Math.round(220 - 190 * t)})`;
+  }
+  if (f.vinculo === "luz" && d.luz != null) v.opacidad = Math.min(1, Math.max(.1, d.luz / 15000));
+  return v;
+}
+
+/* =====================================================================
+   3. VISTAS SUSCRITAS AL MODELO
+   ===================================================================== */
+const capa = $("capaFiguras"), capaSel = $("capaSeleccion"), nodos = new Map();
+function el(tag, attrs, padre) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (padre) padre.appendChild(e); return e; }
+
+// Lienzo: reutiliza los nodos SVG existentes (no se recrean en cada cuadro → animación fluida)
+Modelo.suscribir(m => {
+  const vivos = new Set();
+  [...m.figuras].sort((a, b) => a.z - b.z).forEach(f => {
+    vivos.add(f.id);
+    let g = nodos.get(f.id);
+    if (!g || g.dataset.tipo !== f.tipo) {
+      g?.remove(); g = el("g", {class: "fig"}); g.dataset.id = f.id; g.dataset.tipo = f.tipo;
+      el(f.tipo === "rectangulo" ? "rect" : f.tipo === "circulo" ? "ellipse" : "polygon", {}, g);
+      nodos.set(f.id, g);
+    }
+    capa.appendChild(g);                                       // el orden en el DOM = orden z
+    const v = vista(f), forma = g.firstChild;
+    g.setAttribute("transform", `translate(${f.x} ${f.y}) rotate(${f.angulo})`);
+    if (f.tipo === "rectangulo") { forma.setAttribute("x", -v.ancho / 2); forma.setAttribute("y", -v.alto / 2); forma.setAttribute("width", v.ancho); forma.setAttribute("height", v.alto); forma.setAttribute("rx", 6); }
+    else if (f.tipo === "circulo") { forma.setAttribute("rx", v.ancho / 2); forma.setAttribute("ry", v.alto / 2); }
+    else forma.setAttribute("points", puntosPoligono(f.tipo, v.ancho, v.alto).map(p => p.join(",")).join(" "));
+    forma.setAttribute("fill", v.relleno); forma.setAttribute("stroke", f.borde); forma.setAttribute("stroke-width", 3);
+    forma.setAttribute("fill-opacity", v.opacidad); forma.setAttribute("stroke-linejoin", "round");
+  });
+  for (const [id, g] of nodos) if (!vivos.has(id)) { g.remove(); nodos.delete(id); }
+});
+
+// Selección: marco punteado, 4 asas de tamaño y 1 de giro
+Modelo.suscribir(m => {
+  capaSel.replaceChildren();
+  const f = m.sel(); if (!f) return;
+  const v = vista(f), w = v.ancho / 2, h = v.alto / 2;
+  const g = el("g", {transform: `translate(${f.x} ${f.y}) rotate(${f.angulo})`}, capaSel);
+  el("rect", {x: -w - 6, y: -h - 6, width: 2 * w + 12, height: 2 * h + 12, fill: "none", stroke: "#1d6fb8", "stroke-dasharray": "6 5", "pointer-events": "none"}, g);
+  el("line", {x1: 0, y1: -h - 6, x2: 0, y2: -h - 34, stroke: "#1d6fb8", "pointer-events": "none"}, g);
+  [["nw", -1, -1], ["ne", 1, -1], ["se", 1, 1], ["sw", -1, 1]].forEach(([n, sx, sy]) => {
+    const a = el("rect", {class: "asa " + n, x: sx * (w + 6) - 7, y: sy * (h + 6) - 7, width: 14, height: 14, rx: 3}, g);
+    a.dataset.asa = n;
+  });
+  const r = el("circle", {class: "asa rot", cx: 0, cy: -h - 40, r: 8}, g); r.dataset.asa = "rot";
+});
+
+// Panel de propiedades: bindeo bidireccional con data-bind
+const campos = document.querySelectorAll("[data-bind]");
+Modelo.suscribir(m => {
+  const f = m.sel();
+  $("props").hidden = !f; $("sinSel").hidden = !!f;
+  $("propTipo").textContent = f ? "· " + NOMBRE[f.tipo] : "";
+  ["bDup", "bFrente", "bAtras", "bBorrar"].forEach(id => $(id).disabled = !f);
+  $("bDeshacer").disabled = !pasado.length; $("bRehacer").disabled = !futuro.length;
+  if (!f) return;
+  campos.forEach(c => {
+    if (document.activeElement === c && c.type === "number") return;    // no pisar lo que el usuario escribe
+    const val = f[c.dataset.bind];
+    c.value = typeof val === "number" ? (c.dataset.bind === "opacidad" ? val.toFixed(2) : Math.round(val)) : val;
+  });
+});
+let editandoCampo = false;
+campos.forEach(c => {
+  c.addEventListener("focus", () => editandoCampo = false);
+  c.addEventListener("input", () => {
+    const f = Modelo.sel(); if (!f) return;
+    const prop = c.dataset.bind;
+    let val = NUMERICAS.includes(prop) ? parseFloat(c.value) : c.value;
+    if (NUMERICAS.includes(prop) && !Number.isFinite(val)) return;
+    if (prop === "ancho" || prop === "alto") val = Math.max(5, val);
+    // un historial por cada arrastre del control, no por cada pixel
+    actualizar(() => { f[prop] = val; }, {historial: !editandoCampo});
+    editandoCampo = true;
+  });
+  c.addEventListener("change", () => editandoCampo = false);
+});
+
+// Lista de figuras
+Modelo.suscribir(m => {
+  $("cuenta").textContent = m.figuras.length;
+  $("lista").innerHTML = m.figuras.length ? [...m.figuras].sort((a, b) => b.z - a.z).map(f =>
+    `<li data-id="${f.id}" class="${f.id === m.seleccion ? "sel" : ""}"><span class="mues" style="background:${f.relleno}"></span>${NOMBRE[f.tipo]} ${f.id.slice(-3)}${f.vinculo !== "ninguno" ? `<span class="vin">⇄ ${f.vinculo}</span>` : ""}</li>`).join("")
+    : `<li class="vacio">Sin figuras. Usa la barra de arriba.</li>`;
+});
+$("lista").addEventListener("click", e => { const li = e.target.closest("li[data-id]"); if (li) actualizar(m => m.seleccion = li.dataset.id, {historial: false, guardar: false}); });
+
+// Tabla de datos con valores calculados
+Modelo.suscribir(m => {
+  $("tabla").innerHTML = m.figuras.map(f => { const v = vista(f); return `<tr data-id="${f.id}" class="${f.id === m.seleccion ? "sel" : ""}">
+    <td>${NOMBRE[f.tipo]} ${f.id.slice(-3)}</td><td>${Math.round(f.x)}</td><td>${Math.round(f.y)}</td><td>${Math.round(v.ancho)}</td><td>${Math.round(v.alto)}</td>
+    <td>${Math.round(f.angulo)}°</td><td>${Math.round(area(v)).toLocaleString()}</td><td>${Math.round(perimetro(v)).toLocaleString()}</td><td>${f.vinculo}</td></tr>`; }).join("");
+});
+$("tabla").addEventListener("click", e => { const tr = e.target.closest("tr[data-id]"); if (tr) actualizar(m => m.seleccion = tr.dataset.id, {historial: false, guardar: false}); });
+
+/* =====================================================================
+   4. MANIPULACIÓN CON EL PUNTERO (ratón, táctil o lápiz)
+   ===================================================================== */
+const svg = $("lienzo");
+function punto(ev) { const p = svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
+let gesto = null;
+svg.addEventListener("pointerdown", ev => {
+  const asa = ev.target.dataset?.asa, g = ev.target.closest(".fig"), p = punto(ev);
+  const f = asa ? Modelo.sel() : g ? Modelo.figuras.find(x => x.id === g.dataset.id) : null;
+  if (!f) { actualizar(m => m.seleccion = null, {historial: false, guardar: false}); return; }
+  guardarHistorial();
+  Modelo.seleccion = f.id;
+  gesto = {tipo: asa || "mover", f, p0: p, x0: f.x, y0: f.y, w0: f.ancho, h0: f.alto, a0: f.angulo,
+           ang0: Math.atan2(p.y - f.y, p.x - f.x) * 180 / Math.PI};
+  svg.setPointerCapture(ev.pointerId);
+  Modelo.notificar();
+});
+svg.addEventListener("pointermove", ev => {
+  if (!gesto) return;
+  const p = punto(ev), f = gesto.f;
+  if (gesto.tipo === "mover") {
+    f.x = Math.min(960, Math.max(0, gesto.x0 + p.x - gesto.p0.x));
+    f.y = Math.min(600, Math.max(0, gesto.y0 + p.y - gesto.p0.y));
+  } else if (gesto.tipo === "rot") {
+    let a = gesto.a0 + Math.atan2(p.y - f.y, p.x - f.x) * 180 / Math.PI - gesto.ang0;
+    a = ((a + 540) % 360) - 180;
+    f.angulo = ev.shiftKey ? Math.round(a / 15) * 15 : Math.round(a);
+  } else {
+    // Cambio de tamaño desde una esquina: la esquina opuesta queda fija (se trabaja en coordenadas locales)
+    const sx = gesto.tipo.includes("e") ? 1 : -1, sy = gesto.tipo.includes("s") ? 1 : -1;
+    const tmp = {x: gesto.x0, y: gesto.y0, angulo: gesto.a0};
+    const [lx, ly] = aLocal(tmp, p.x, p.y);
+    const fijoL = [-sx * gesto.w0 / 2, -sy * gesto.h0 / 2];
+    let w = Math.max(10, Math.abs(lx - fijoL[0])), h = Math.max(10, Math.abs(ly - fijoL[1]));
+    if (ev.shiftKey) { const k = Math.max(w / gesto.w0, h / gesto.h0); w = gesto.w0 * k; h = gesto.h0 * k; }
+    const [cx, cy] = aMundo(tmp, fijoL[0] + sx * w / 2, fijoL[1] + sy * h / 2);
+    Object.assign(f, {ancho: w, alto: h, x: cx, y: cy});
+  }
+  Modelo.notificar();
+});
+const soltar = () => { if (gesto) { gesto = null; ultimaFoto = foto(); guardarProgramado(); Modelo.notificar(); } };
+svg.addEventListener("pointerup", soltar); svg.addEventListener("pointercancel", soltar);
+
+document.addEventListener("keydown", ev => {
+  if (["INPUT", "SELECT"].includes(document.activeElement.tagName)) return;
+  const f = Modelo.sel(), paso = ev.shiftKey ? 10 : 1;
+  if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "z") { ev.preventDefault(); deshacer(); return; }
+  if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "y") { ev.preventDefault(); rehacer(); return; }
+  if (!f) return;
+  const mov = {ArrowLeft: [-paso, 0], ArrowRight: [paso, 0], ArrowUp: [0, -paso], ArrowDown: [0, paso]}[ev.key];
+  if (mov) { ev.preventDefault(); actualizar(() => { f.x += mov[0]; f.y += mov[1]; }); }
+  else if (ev.key === "Delete" || ev.key === "Backspace") { ev.preventDefault(); borrar(); }
+  else if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "d") { ev.preventDefault(); duplicar(); }
+});
+
+/* =====================================================================
+   5. ACCIONES DE LA BARRA
+   ===================================================================== */
+const PALETA = ["#2f9e6b", "#1d6fb8", "#e0a100", "#c0392b", "#7b4fb0", "#18a3a3"];
+let cont = 0;
+const nuevoId = () => "f" + Date.now().toString(36) + (cont++).toString(36);
+const zMax = () => Modelo.figuras.reduce((a, f) => Math.max(a, f.z), 0);
+function agregar(tipo, extra = {}) {
+  const n = Modelo.figuras.length, rel = PALETA[n % PALETA.length];
+  const f = {id: nuevoId(), tipo, x: 200 + (n * 70) % 560, y: 170 + (n * 45) % 280, ancho: tipo === "circulo" ? 140 : 160, alto: tipo === "rectangulo" ? 110 : 140,
+             angulo: 0, relleno: rel, borde: "#1e2a33", opacidad: 0.9, vinculo: "ninguno", z: zMax() + 1, ...extra};
+  actualizar(m => { m.figuras.push(f); m.seleccion = f.id; });
+}
+function duplicar() { const f = Modelo.sel(); if (!f) return; const c = {...f, id: nuevoId(), x: f.x + 30, y: f.y + 30, z: zMax() + 1}; actualizar(m => { m.figuras.push(c); m.seleccion = c.id; }); }
+function borrar() { const f = Modelo.sel(); if (!f) return; actualizar(m => { m.figuras = m.figuras.filter(x => x !== f); m.seleccion = null; }); }
+function orden(d) {
+  const f = Modelo.sel(); if (!f) return;
+  actualizar(m => { const zs = m.figuras.map(x => x.z); f.z = d > 0 ? Math.max(...zs) + 1 : Math.min(...zs) - 1; });
+}
+function ejemplo() {
+  actualizar(m => {
+    m.figuras = [
+      {id: nuevoId(), tipo: "rectangulo", x: 190, y: 330, ancho: 220, alto: 260, angulo: 0, relleno: "#1d6fb8", borde: "#0b3d2e", opacidad: .85, vinculo: "nivel", z: 1},
+      {id: nuevoId(), tipo: "circulo", x: 470, y: 230, ancho: 170, alto: 170, angulo: 0, relleno: "#e0a100", borde: "#7a5700", opacidad: .9, vinculo: "luz", z: 2},
+      {id: nuevoId(), tipo: "triangulo", x: 720, y: 330, ancho: 220, alto: 200, angulo: 0, relleno: "#c0392b", borde: "#5e1b14", opacidad: .9, vinculo: "temperatura", z: 3},
+      {id: nuevoId(), tipo: "hexagono", x: 470, y: 470, ancho: 150, alto: 130, angulo: 15, relleno: "#2f9e6b", borde: "#0b3d2e", opacidad: .9, vinculo: "ninguno", z: 4},
+      {id: nuevoId(), tipo: "estrella", x: 790, y: 110, ancho: 120, alto: 120, angulo: 0, relleno: "#7b4fb0", borde: "#3a2160", opacidad: .9, vinculo: "ninguno", z: 5},
+    ];
+    m.seleccion = m.figuras[2].id;
+  });
+}
+
+/* =====================================================================
+   6. PERSISTENCIA EN EL SERVIDOR C# Y DATOS DEL RACK
+   ===================================================================== */
+let tGuardar = null;
+function guardarProgramado() { $("estadoGuardado").textContent = "Cambios sin guardar…"; clearTimeout(tGuardar); tGuardar = setTimeout(guardar, 700); }
+async function guardar() {
+  try {
+    const r = await fetch("/api/figuras", {method: "PUT", headers: {"Content-Type": "application/json"}, body: JSON.stringify(Modelo.figuras)});
+    const d = await r.json();
+    $("estadoGuardado").textContent = r.ok ? `Guardado ✓ ${new Date().toLocaleTimeString()}` : "No se guardó: " + d.mensaje;
+  } catch (_) { $("estadoGuardado").textContent = "Sin conexión con el servidor"; }
+}
+async function datos() {
+  try {
+    const d = await (await fetch("/api/datos")).json();
+    Modelo.datos = d;
+    $("dN").textContent = d.nivel == null ? "—" : d.nivel.toFixed(0) + " %";
+    $("dT").textContent = d.temperatura == null ? "—" : d.temperatura.toFixed(1) + " °C";
+    $("dL").textContent = d.luz == null ? "—" : Math.round(d.luz) + " lx";
+    $("origen").textContent = d.origen === "rack" ? "· del rack" : "· simulados";
+    if (Modelo.figuras.some(f => f.vinculo !== "ninguno")) Modelo.notificar();
+  } catch (_) {}
+}
+(async () => {
+  try { Modelo.figuras = await (await fetch("/api/figuras")).json(); } catch (_) {}
+  if (!Modelo.figuras.length) { ejemplo(); pasado.length = 0; }
+  ultimaFoto = foto();
+  $("estadoGuardado").textContent = "Listo";
+  Modelo.notificar(); datos(); setInterval(datos, 1000);
+})();
+</script>
+</body>
+</html>

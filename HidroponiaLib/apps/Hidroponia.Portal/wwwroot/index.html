@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portal del rack firulais · Equipo 8</title>
+<style>
+:root{--v:#0b3d2e;--v2:#187a4f;--az:#1d6fb8;--am:#c98a00;--r:#c0392b;--g:#5b6770;--f:#eef2f0;--b:#d6dee6}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--f);color:#1e2a33}
+header{background:var(--v);color:#fff;padding:12px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+header h1{margin:0;font-size:1.15rem}
+header small{opacity:.8}
+#sesion{display:flex;gap:8px;align-items:center;font-size:.85rem}
+nav{background:#fff;border-bottom:1px solid var(--b);display:flex;gap:2px;overflow-x:auto;padding:0 10px;position:sticky;top:0;z-index:5}
+nav button{background:none;color:var(--g);border:0;border-bottom:3px solid transparent;border-radius:0;padding:12px 14px;font-weight:600;min-height:0;white-space:nowrap}
+nav button.sel{color:var(--v);border-bottom-color:var(--v2)}
+main{max-width:1180px;margin:0 auto;padding:14px}
+.panel{display:none}.panel.sel{display:block}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.card{background:#fff;border:1px solid var(--b);border-radius:12px;padding:14px}
+.card h2{margin:0 0 10px;font-size:1rem}
+.card p.ayuda{margin:0 0 10px;color:var(--g);font-size:.86rem}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:10px 12px;min-height:42px;cursor:pointer;color:#fff;background:var(--v2)}
+button.sec{background:#e7eeea;color:var(--v)}
+button.rojo{background:var(--r)}button.azul{background:var(--az)}button.gris{background:var(--g)}
+button:disabled{opacity:.5;cursor:wait}
+.modos{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.modo{border:2px solid var(--b);border-radius:12px;padding:12px;background:#fafcfb;cursor:pointer;text-align:left;color:#1e2a33;font-weight:400}
+.modo b{display:block;font-size:1rem}
+.modo span{font-size:.8rem;color:var(--g)}
+.modo.sel{border-color:var(--v2);background:#e6f3ec}
+.modo.sel b::after{content:" ● activo";color:var(--v2);font-size:.8rem}
+.modo[disabled]{opacity:.45}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+td,th{padding:8px 6px;border-bottom:1px solid #edf1f4;text-align:left;vertical-align:middle}
+th{font-size:.78rem;color:var(--g);font-weight:600}
+.pt{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:#b8c2cb}
+.on{background:#2ecc71}.off{background:#b8c2cb}.no{background:#e0b4ae}
+.acc{display:flex;gap:6px;flex-wrap:wrap}
+.acc button{padding:6px 10px;min-height:34px;font-size:.82rem}
+a.abrir{color:var(--az);font-weight:600;text-decoration:none}
+.datos{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.datos div{background:#f4f7f5;border-radius:8px;padding:8px;font-size:.8rem;color:var(--g)}
+.datos b{display:block;font-size:1.1rem;color:#1e2a33}
+iframe{width:100%;height:78vh;border:1px solid var(--b);border-radius:12px;background:#fff}
+.barra{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+select{font:inherit;padding:9px;border-radius:10px;border:1px solid var(--b)}
+pre{background:#0e2a22;color:#d8f3e3;border-radius:10px;padding:12px;font-size:.78rem;max-height:60vh;overflow:auto;white-space:pre-wrap;margin:0}
+ul.pasos{margin:8px 0 0;padding-left:18px;font-size:.88rem}
+ul.pasos li{margin:3px 0}
+#aviso{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1e2a33;color:#fff;padding:12px 18px;border-radius:10px;font-size:.9rem;max-width:92vw;display:none;z-index:20}
+#login{position:fixed;inset:0;background:rgba(10,30,22,.55);display:none;align-items:center;justify-content:center;z-index:30}
+#login form{background:#fff;border-radius:14px;padding:20px;width:min(340px,92vw)}
+#login input{width:100%;font:inherit;font-size:1.3rem;letter-spacing:.3em;text-align:center;padding:12px;border:1px solid var(--b);border-radius:10px;margin:10px 0}
+.interruptor{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:.88rem}
+.interruptor input{width:20px;height:20px}
+footer{text-align:center;font-size:.75rem;color:var(--g);padding:14px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Portal del rack «firulais»</h1><small id="sub">Equipo 8 · Raspberry Pi 4 · sistema de hidroponía inteligente</small></div>
+  <div id="sesion"><span id="quien">Solo lectura</span><button class="sec" id="bSesion" onclick="sesion()">Entrar con PIN</button></div>
+</header>
+<nav id="tabs">
+  <button data-p="inicio" class="sel">Inicio</button>
+  <button data-p="control">Control del rack</button>
+  <button data-p="pruebas">Pruebas de hardware</button>
+  <button data-p="paginas">Otras páginas</button>
+  <button data-p="registros">Registros</button>
+  <button data-p="sistema">Sistema</button>
+</nav>
+<main>
+  <!-- ================= INICIO ================= -->
+  <section class="panel sel" id="p-inicio">
+    <div class="card" style="margin-bottom:14px">
+      <h2>¿Quién controla el rack?</h2>
+      <p class="ayuda">Solo un programa puede manejar los relevadores y los semáforos a la vez. Al elegir uno, el portal detiene a los demás y deja el elegido activo también al encender la Raspberry.</p>
+      <div class="modos" id="modos"></div>
+      <label class="interruptor" id="lblDemo"><input type="checkbox" id="chkDemo" onchange="rackDemo(this.checked)"> Control del rack en modo demostración (riego 15 s / pausa 30 s, para exponer)</label>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h2>Servicios</h2>
+        <table><thead><tr><th>Servicio</th><th>Página</th><th></th></tr></thead><tbody id="tServ"></tbody></table>
+      </div>
+      <div class="card">
+        <h2>Raspberry</h2>
+        <div class="datos" id="datos"></div>
+        <p class="ayuda" id="ips" style="margin-top:10px"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= CONTROL ================= -->
+  <section class="panel" id="p-control">
+    <div class="barra"><b id="ctrlTit">Control activo</b><a class="abrir" id="ctrlLink" target="_blank">Abrir en otra pestaña ↗</a></div>
+    <p class="ayuda" id="ctrlNada" hidden>Ningún programa controla el rack. Elige uno en <b>Inicio</b>.</p>
+    <iframe id="ctrlFrame" title="Control del rack"></iframe>
+  </section>
+
+  <!-- ================= PRUEBAS ================= -->
+  <section class="panel" id="p-pruebas">
+    <div class="grid">
+      <div class="card">
+        <h2>Probar el hardware</h2>
+        <p class="ayuda">El portal detiene un momento el programa de control, hace la prueba y lo vuelve a iniciar. Mira el rack mientras corre: debes oír los relevadores y ver los LEDs.</p>
+        <div class="acc" style="gap:8px">
+          <button onclick="prueba('sensores')">Leer sensores</button>
+          <button onclick="prueba('semaforos')">Semáforos (9 LEDs)</button>
+          <button class="azul" onclick="prueba('relevadores')">Relevadores K1 y K2</button>
+          <button class="gris" onclick="prueba('todo')">Todo</button>
+        </div>
+        <p class="ayuda" style="margin-top:10px">La bomba no se prueba si el nivel del tanque está bajo del 20 %.</p>
+      </div>
+      <div class="card">
+        <h2>Resultado</h2>
+        <p class="ayuda" id="pruebaEstado">Todavía no se ha hecho ninguna prueba.</p>
+        <ul class="pasos" id="pruebaPasos"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= OTRAS PÁGINAS ================= -->
+  <section class="panel" id="p-paginas">
+    <div class="barra">
+      <select id="selPag" onchange="verPagina()"></select>
+      <a class="abrir" id="pagLink" target="_blank">Abrir en otra pestaña ↗</a>
+    </div>
+    <p class="ayuda" id="pagNada" hidden>Ese servicio está detenido. Inícialo en <b>Inicio → Servicios</b>.</p>
+    <iframe id="pagFrame" title="Página"></iframe>
+  </section>
+
+  <!-- ================= REGISTROS ================= -->
+  <section class="panel" id="p-registros">
+    <div class="barra">
+      <select id="selReg"></select>
+      <button onclick="registros()">Actualizar</button>
+    </div>
+    <pre id="reg">Elige un servicio y oprime Actualizar (necesita PIN).</pre>
+  </section>
+
+  <!-- ================= SISTEMA ================= -->
+  <section class="panel" id="p-sistema">
+    <div class="grid">
+      <div class="card">
+        <h2>Encendido</h2>
+        <p class="ayuda">Apaga siempre desde aquí antes de desconectar la corriente: así no se daña la memoria SD.</p>
+        <div class="acc" style="gap:8px"><button class="azul" onclick="sistema('reiniciar')">Reiniciar Raspberry</button><button class="rojo" onclick="sistema('apagar')">Apagar Raspberry</button></div>
+      </div>
+      <div class="card">
+        <h2>Cómo entrar</h2>
+        <p class="ayuda">Conecta el celular o la laptop al Wi-Fi <b>firulais</b> y abre <b>http://10.42.0.1:8000</b>. Por cable de red, usa la IP que aparece en Inicio → Raspberry.</p>
+        <p class="ayuda">Para instalar una versión nueva: en la laptop, doble clic en <b>INSTALAR_EN_RASPBERRY.bat</b> del paquete.</p>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>Portal del rack · Equipo 8 · Tópicos Avanzados de Programación · TESE · <span id="hora"></span></footer>
+
+<div id="login"><form onsubmit="entrar(event)">
+  <b>PIN del operador</b>
+  <p class="ayuda" style="margin:6px 0 0">El mismo PIN del centro de control.</p>
+  <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8">
+  <p id="loginMsg" style="color:var(--r);font-size:.85rem;margin:0 0 8px"></p>
+  <div class="acc" style="gap:8px;justify-content:flex-end"><button type="button" class="sec" onclick="cerrarLogin()">Cancelar</button><button>Entrar</button></div>
+</form></div>
+<div id="aviso"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+let R = null, token = null, despues = null;
+try { token = sessionStorage.getItem("tokPortal"); } catch (_) {}
+const host = location.hostname;
+const url = p => p === 80 ? `http://${host}/` : `http://${host}:${p}/`;
+
+// ---------- pestañas
+document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("sel", x === b));
+  document.querySelectorAll(".panel").forEach(p => p.classList.toggle("sel", p.id === "p-" + b.dataset.p));
+  if (b.dataset.p === "control") verControl();
+  if (b.dataset.p === "paginas") verPagina();
+});
+
+// ---------- avisos y sesión
+function aviso(t, ms = 3500) { const a = $("aviso"); a.textContent = t; a.style.display = "block"; clearTimeout(a._t); a._t = setTimeout(() => a.style.display = "none", ms); }
+function pintarSesion() { $("quien").textContent = token ? "Operador ✓" : "Solo lectura"; $("bSesion").textContent = token ? "Salir" : "Entrar con PIN"; }
+function sesion() {
+  if (token) { fetch("/api/logout", {method: "POST", headers: {Authorization: "Bearer " + token}}); token = null; try { sessionStorage.removeItem("tokPortal"); } catch (_) {} pintarSesion(); }
+  else abrirLogin();
+}
+function abrirLogin(fn) { despues = fn || null; $("loginMsg").textContent = ""; $("login").style.display = "flex"; $("pin").value = ""; $("pin").focus(); }
+function cerrarLogin() { $("login").style.display = "none"; despues = null; }
+async function entrar(ev) {
+  ev.preventDefault();
+  const r = await fetch("/api/login", {method: "POST", body: $("pin").value}); $("pin").value = "";
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { $("loginMsg").textContent = d.error || "No se pudo entrar"; return; }
+  token = d.token; try { sessionStorage.setItem("tokPortal", token); } catch (_) {}
+  pintarSesion(); const f = despues; cerrarLogin(); if (f) f();
+}
+// Llamada con sesión: si el PIN hace falta, abre el cuadro y repite la acción al entrar
+async function api(ruta, cuerpo, metodo = "POST") {
+  const r = await fetch(ruta, {method: metodo, body: metodo === "GET" ? undefined : cuerpo, headers: token ? {Authorization: "Bearer " + token} : {}});
+  if (r.status === 401) { token = null; pintarSesion(); return new Promise(res => abrirLogin(async () => res(await api(ruta, cuerpo, metodo)))); }
+  return r.json();
+}
+
+// ---------- inicio
+const ICON = {centro: "🧠", rack: "🌱", panel: "📟"};
+function pintar() {
+  if (!R) return;
+  $("sub").textContent = `Equipo 8 · ${R.equipo}${R.demo ? " · MODO DEMO" : ""}`;
+  const gpio = R.servicios.filter(s => s.gpio);
+  $("modos").innerHTML = gpio.map(s => `<button class="modo ${R.modo === s.clave ? "sel" : ""}" ${s.instalado ? "" : "disabled"} onclick="modo('${s.clave}')">
+      <b>${ICON[s.clave] || ""} ${s.nombre}</b><span>${s.instalado ? s.descripcion : "No instalado"}</span></button>`).join("") +
+    `<button class="modo ${R.modo === "ninguno" ? "sel" : ""}" onclick="modo('ninguno')"><b>⏸ Ninguno</b><span>Relevadores apagados; útil para conectar cables o hacer pruebas</span></button>`;
+  $("chkDemo").checked = R.rackDemo;
+  $("tServ").innerHTML = R.servicios.filter(s => s.clave !== "portal").map(s => {
+    const est = !s.instalado ? `<span class="pt no"></span>No instalado` : s.activo ? `<span class="pt on"></span>Activo` : `<span class="pt off"></span>Detenido`;
+    const link = s.activo && s.puerto ? `<a class="abrir" href="${url(s.puerto)}" target="_blank">:${s.puerto} ↗</a>` : "—";
+    let acc = "";
+    if (s.instalado && !s.gpio) acc = s.activo
+      ? `<button class="sec" onclick="serv('${s.clave}','reiniciar')">Reiniciar</button><button class="gris" onclick="serv('${s.clave}','detener')">Detener</button>`
+      : `<button onclick="serv('${s.clave}','iniciar')">Iniciar</button>`;
+    if (s.gpio && s.instalado) acc = s.activo ? `<span style="font-size:.8rem;color:var(--v2)">controla el rack</span>` : "";
+    return `<tr><td><b>${s.nombre}</b><br><small style="color:var(--g)">${est}</small></td><td>${link}</td><td><div class="acc">${acc}</div></td></tr>`;
+  }).join("");
+  const si = R.sistema, f = (v, u, d = 0) => v == null ? "—" : v.toFixed(d) + u;
+  $("datos").innerHTML = [
+    ["Temperatura CPU", f(si.tempCpu, " °C", 1)], ["Encendida", si.encendidoHoras == null ? "—" : si.encendidoHoras < 24 ? si.encendidoHoras.toFixed(1) + " h" : (si.encendidoHoras / 24).toFixed(1) + " días"],
+    ["Carga (1·5·15 min)", si.carga || "—"], ["Memoria libre", si.memLibreMb == null ? "—" : `${si.memLibreMb} de ${si.memTotalMb} MB`],
+    ["Disco libre", si.discoLibreGb == null ? "—" : `${si.discoLibreGb} de ${si.discoTotalGb} GB`], ["Hora de la Raspberry", new Date(R.hora).toLocaleTimeString()]
+  ].map(([t, v]) => `<div>${t}<b>${v}</b></div>`).join("");
+  $("ips").innerHTML = "Direcciones: " + si.ips.map(i => `<b>${i.ip}</b> (${i.interfaz === "wlan0" ? "hotspot firulais" : i.interfaz === "eth0" ? "cable" : i.interfaz})`).join(" · ");
+  if (!$("selReg").options.length) {
+    $("selReg").innerHTML = R.servicios.map(s => `<option value="${s.clave}">${s.nombre}</option>`).join("");
+    $("selPag").innerHTML = R.servicios.filter(s => !s.gpio && s.clave !== "portal").map(s => `<option value="${s.clave}">${s.nombre} (:${s.puerto})</option>`).join("");
+  }
+}
+async function actualizar() {
+  try { R = await (await fetch("/api/resumen")).json(); pintar(); } catch (_) {}
+  $("hora").textContent = new Date().toLocaleTimeString();
+}
+async function modo(m) {
+  if (R && R.modo === m) return;
+  aviso("Cambiando… espera unos segundos", 8000);
+  const d = await api("/api/modo", m);
+  aviso(d.mensaje || "Listo"); actualizar(); setTimeout(() => { if ($("p-control").classList.contains("sel")) verControl(); }, 4000);
+}
+async function serv(c, a) { aviso("Procesando…"); const d = await api("/api/servicio", c + ":" + a); aviso(d.mensaje); actualizar(); }
+async function rackDemo(on) { const d = await api("/api/rack-demo", on ? "on" : "off"); aviso(d.mensaje); actualizar(); }
+
+// ---------- control y otras páginas (incrustadas)
+function verControl() {
+  const s = R && R.servicios.find(x => x.gpio && x.activo);
+  $("ctrlNada").hidden = !!s; $("ctrlFrame").hidden = !s; $("ctrlLink").hidden = !s;
+  if (!s) { $("ctrlTit").textContent = "Control del rack"; return; }
+  $("ctrlTit").textContent = s.nombre; $("ctrlLink").href = url(s.puerto);
+  if ($("ctrlFrame").dataset.src !== url(s.puerto)) { $("ctrlFrame").src = url(s.puerto); $("ctrlFrame").dataset.src = url(s.puerto); }
+}
+function verPagina() {
+  const s = R && R.servicios.find(x => x.clave === $("selPag").value);
+  if (!s) return;
+  $("pagNada").hidden = s.activo; $("pagFrame").hidden = !s.activo; $("pagLink").href = url(s.puerto);
+  if (s.activo && $("pagFrame").dataset.src !== url(s.puerto)) { $("pagFrame").src = url(s.puerto); $("pagFrame").dataset.src = url(s.puerto); }
+}
+
+// ---------- pruebas, registros, sistema
+async function prueba(t) {
+  document.querySelectorAll("#p-pruebas button").forEach(b => b.disabled = true);
+  $("pruebaEstado").textContent = "Probando… mira el rack (tarda de 5 a 20 s)"; $("pruebaPasos").innerHTML = "";
+  try {
+    const d = await api("/api/prueba", t);
+    $("pruebaEstado").textContent = d.mensaje;
+    $("pruebaPasos").innerHTML = (d.pasos || []).map(p => `<li>${p}</li>`).join("");
+  } finally { document.querySelectorAll("#p-pruebas button").forEach(b => b.disabled = false); actualizar(); }
+}
+async function registros() {
+  $("reg").textContent = "Cargando…";
+  const d = await api("/api/registros?clave=" + $("selReg").value, null, "GET");
+  $("reg").textContent = (d.lineas || []).join("\n") || "Sin registros";
+  $("reg").scrollTop = $("reg").scrollHeight;
+}
+async function sistema(a) {
+  if (!confirm(a === "apagar" ? "¿Apagar la Raspberry? Los relevadores quedarán apagados." : "¿Reiniciar la Raspberry?")) return;
+  const d = await api("/api/sistema", a); aviso(d.mensaje, 8000);
+}
+
+pintarSesion(); actualizar(); setInterval(actualizar, 4000);
+</script>
+</body>
+</html>

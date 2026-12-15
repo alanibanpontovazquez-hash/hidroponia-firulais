@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Control del rack · Equipo 8</title>
+<style>
+:root{--azul:#1f3a5f;--verde:#2f7d4f;--amar:#d69e00;--rojo:#c0392b;--gris:#5b6770;--fondo:#eef2f6}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--fondo);color:#1e2a33}
+header{background:#0b3d2e;color:#fff;padding:12px 18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px}
+header h1{margin:0;font-size:1.15rem}
+header span{font-size:.85rem;opacity:.85}
+main{max-width:1180px;margin:0 auto;padding:14px;display:grid;gap:14px;grid-template-columns:1.45fr 1fr}
+@media (max-width:860px){main{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid #d6dee6;border-radius:12px;padding:14px}
+.card h2{margin:0 0 10px;font-size:1rem}
+svg{width:100%;height:auto;display:block}
+.estados{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.estados div{border-radius:10px;padding:8px;background:#f5f8fb;font-size:.78rem;color:var(--gris)}
+.estados b{display:block;font-size:1.05rem;color:#1e2a33}
+.ok b{color:var(--verde)} .act b{color:#1d6fb8} .alerta b{color:var(--rojo)} .pausa b{color:var(--amar)}
+.datos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:.8rem}
+.datos div{background:#f5f8fb;border-radius:8px;padding:8px;color:var(--gris)}
+.datos b{display:block;font-size:1.1rem;color:#1e2a33}
+.botones{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:11px 6px;min-height:44px;cursor:pointer;color:#fff;font-size:.9rem}
+.b-regar{background:#1d6fb8}.b-luz{background:#b07d00}.b-paro{background:var(--rojo)}
+.sim{margin-top:12px;border-top:1px dashed #c9d3dc;padding-top:10px}
+.sim p{margin:0 0 6px;font-size:.8rem;color:var(--gris)}
+.sim .botones{grid-template-columns:repeat(4,1fr)}
+.sim button{background:#6b5a8e;font-size:.82rem}
+ul{margin:0;padding-left:18px;font-size:.82rem;color:var(--gris)}
+[hidden]{display:none!important}
+footer{text-align:center;font-size:.75rem;color:var(--gris);padding:10px}
+</style>
+</head>
+<body>
+<header><h1>Control del rack hidropónico</h1><span>Equipo 8 · Raspberry Pi 4 · C# · <b id="modo">--</b> · <b id="hora">--:--:--</b></span></header>
+<main>
+<section class="card">
+  <h2>Vista del rack (se dibuja con el estado real del programa)</h2>
+  <svg viewBox="0 0 720 470" id="esc">
+    <defs>
+      <linearGradient id="cielo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" id="c1" stop-color="#cfe8ff"/><stop offset="1" id="c2" stop-color="#f4f9ff"/></linearGradient>
+      <radialGradient id="brillo"><stop offset="0" stop-color="#ff6bd6" stop-opacity=".55"/><stop offset="1" stop-color="#ff6bd6" stop-opacity="0"/></radialGradient>
+      <linearGradient id="agua" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fb4f0"/><stop offset="1" stop-color="#1d6fb8"/></linearGradient>
+      <linearGradient id="pvc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e3e8ee"/><stop offset="1" stop-color="#b9c3cd"/></linearGradient>
+      <clipPath id="tanqueClip"><rect x="420" y="330" width="170" height="110" rx="8"/></clipPath>
+    </defs>
+    <rect x="0" y="0" width="720" height="470" fill="url(#cielo)"/>
+    <g id="astro" transform="translate(480,100)"><circle r="22" id="astroC" fill="#ffd24a"/></g>
+    <rect x="0" y="440" width="720" height="30" fill="#d9dfe5"/>
+    <!-- estructura del rack -->
+    <g stroke="#7b8794" stroke-width="7" stroke-linecap="round"><line x1="60" y1="60" x2="60" y2="440"/><line x1="380" y1="60" x2="380" y2="440"/></g>
+    <g id="niveles"></g>
+    <!-- tubería de riego -->
+    <path id="tubo" d="M505 330 V300 H405 V95 H360" fill="none" stroke="#9aa6b2" stroke-width="9" stroke-linejoin="round"/>
+    <path id="flujo" d="M505 330 V300 H405 V95 H360" fill="none" stroke="#1d6fb8" stroke-width="6" stroke-dasharray="12 9" stroke-linejoin="round" opacity="0"/>
+    <path d="M75 375 H40 V405 H440" fill="none" stroke="#9aa6b2" stroke-width="7"/>
+    <!-- tanque -->
+    <rect x="420" y="330" width="170" height="110" rx="8" fill="#e8f1f8" stroke="#6c7a88" stroke-width="2"/>
+    <g clip-path="url(#tanqueClip)"><rect id="aguaT" x="420" y="360" width="170" height="80" fill="url(#agua)"/></g>
+    <line id="minimo" x1="420" y1="418" x2="590" y2="418" stroke="#c0392b" stroke-width="2" stroke-dasharray="5 4"/>
+    <text x="596" y="422" font-size="11" fill="#c0392b">mín 20 %</text>
+    <text id="nivTxt" x="505" y="392" text-anchor="middle" font-size="18" font-weight="700" fill="#fff">--%</text>
+    <!-- bomba -->
+    <g transform="translate(505,330)"><rect x="-22" y="-18" width="44" height="26" rx="6" id="bombaC" fill="#5b6770"/><text y="0" text-anchor="middle" font-size="10" fill="#fff" font-weight="700">BOMBA</text></g>
+    <!-- ventilador -->
+    <g transform="translate(560,190)">
+      <circle r="44" fill="#fff" stroke="#6c7a88" stroke-width="3"/>
+      <g id="aspas">
+        <ellipse cx="0" cy="-20" rx="9" ry="20" fill="#8fa2b4"/><ellipse cx="17" cy="10" rx="9" ry="20" fill="#8fa2b4" transform="rotate(120 17 10)"/>
+        <ellipse cx="-17" cy="10" rx="9" ry="20" fill="#8fa2b4" transform="rotate(240 -17 10)"/>
+      </g>
+      <circle r="7" fill="#5b6770"/>
+      <text y="62" text-anchor="middle" font-size="12" fill="#5b6770">ventilación</text>
+    </g>
+    <!-- termómetro -->
+    <g transform="translate(660,130)">
+      <rect x="-7" y="0" width="14" height="150" rx="7" fill="#fff" stroke="#6c7a88" stroke-width="2"/>
+      <rect id="mercurio" x="-4" y="80" width="8" height="70" rx="4" fill="#c0392b"/>
+      <circle cy="160" r="13" fill="#c0392b"/>
+      <text id="tTxt" y="-8" text-anchor="middle" font-size="12" font-weight="700" fill="#1e2a33">--°C</text>
+    </g>
+    <!-- semáforos de la protoboard -->
+    <g id="semaforos" transform="translate(425,16)"></g>
+  </svg>
+</section>
+<section class="card">
+  <h2>Estado del control</h2>
+  <div class="estados">
+    <div id="eB">Bomba<b>--</b></div><div id="eL">Lámparas<b>--</b></div><div id="eV">Ventilación<b>--</b></div>
+  </div>
+  <div class="datos">
+    <div>Agua<b id="dA">--</b></div><div>Aire<b id="dT">--</b></div><div>Humedad<b id="dH">--</b></div>
+    <div>Luz<b id="dL">--</b></div><div>Nivel<b id="dN">--</b></div><div>Lectura<b id="dR">--</b></div>
+  </div>
+  <div class="botones">
+    <button class="b-regar" onclick="orden('regar')">Regar ahora</button>
+    <button class="b-luz" id="bLuz" onclick="orden('luz')">Luz: automática</button>
+    <button class="b-paro" id="bParo" onclick="orden('paro')">Paro de emergencia</button>
+  </div>
+  <form id="login" hidden onsubmit="entrar(event)" style="margin-top:10px;display:flex;gap:8px">
+    <input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN del operador" style="flex:1;font:inherit;padding:10px;border:1px solid #c9d3dc;border-radius:10px">
+    <button style="background:#0b3d2e">Entrar</button>
+  </form>
+  <p id="msg" style="margin:6px 0 0;font-size:.85rem;color:#c0392b"></p>
+  <div class="sim" id="sim" hidden>
+    <p>Modo simulado: provocar escenarios (en la Raspberry estos valores vienen de los sensores reales)</p>
+    <div class="botones">
+      <button onclick="orden('sim-calor')">Calor</button><button onclick="orden('sim-nivel')">Nivel bajo</button>
+      <button onclick="orden('sim-noche')">Nublado</button><button onclick="orden('sim-normal')">Normal</button>
+    </div>
+  </div>
+  <h2 style="margin-top:12px">Eventos</h2>
+  <ul id="ev"></ul>
+</section>
+</main>
+<footer>La página la sirve el programa en C# de la Raspberry (puerto 8091); se abre desde el celular conectado al hotspot firulais.</footer>
+<script>
+const $ = id => document.getElementById(id), NS = "http://www.w3.org/2000/svg";
+const el = (t, a, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); (p||$("esc")).appendChild(e); return e; };
+// --- 3 niveles NFT con 5 lechugas cada uno, y una lámpara LED por nivel
+const lamparas = [], brillos = [];
+[95, 205, 315].forEach((y, i) => {
+  const g = $("niveles");
+  brillos.push(el("ellipse", {cx: 220, cy: y + 18, rx: 175, ry: 42, fill: "url(#brillo)", opacity: 0}, g));
+  lamparas.push(el("rect", {x: 85, y: y - 40, width: 270, height: 8, rx: 4, fill: "#9aa6b2"}, g));
+  el("rect", {x: 70, y: y - 12, width: 290, height: 26, rx: 13, fill: "url(#pvc)", stroke: "#8a96a3"}, g);
+  for (let k = 0; k < 5; k++) {
+    const x = 100 + k * 58;
+    el("circle", {cx: x, cy: y - 12, r: 8, fill: "#4a3a2a"}, g);
+    [-14, 0, 14].forEach((d, j) => el("ellipse", {cx: x + d * .9, cy: y - 26 - (j == 1 ? 6 : 0), rx: 11, ry: 17, fill: j == 1 ? "#5aa84a" : "#3e8e3a",
+      transform: `rotate(${d * 2.2} ${x} ${y - 14})`}, g));
+  }
+  el("text", {x: 365, y: y + 5, "font-size": 11, fill: "#5b6770"}, g).textContent = "N" + (3 - i);
+});
+// --- semáforos AGUA / LUZ / AIRE
+const leds = {};
+["agua", "luz", "aire"].forEach((n, i) => {
+  const g = el("g", {transform: `translate(${i * 88},0)`}, $("semaforos"));
+  el("rect", {x: 0, y: 0, width: 80, height: 26, rx: 13, fill: "#26323d"}, g);
+  leds[n] = ["#2ecc71", "#f1c40f", "#e74c3c"].map((c, j) => el("circle", {cx: 16 + j * 24, cy: 13, r: 8, fill: c, opacity: .18}, g));
+  el("text", {x: 40, y: 40, "text-anchor": "middle", "font-size": 11, fill: "#5b6770"}, g).textContent = n.toUpperCase();
+});
+// --- animación continua (requestAnimationFrame): flujo del agua y giro del ventilador
+let f = null, angulo = 0, desfase = 0, nivelVisto = 80;
+function cuadro() {
+  if (f) {
+    if (f.bomba === "REGANDO") { desfase -= 2.2; $("flujo").setAttribute("stroke-dashoffset", desfase); }
+    if (f.ventilacion === "ENCENDIDA") { angulo = (angulo + 14) % 360; $("aspas").setAttribute("transform", `rotate(${angulo})`); }
+    const n = f.nivel ?? 0; nivelVisto += (n - nivelVisto) * .08;        // interpolación suave del nivel
+    const h = 110 * nivelVisto / 100; $("aguaT").setAttribute("y", 440 - h); $("aguaT").setAttribute("height", h);
+  }
+  requestAnimationFrame(cuadro);
+}
+requestAnimationFrame(cuadro);
+const fmt = (v, u, d = 1) => v == null ? "sin dato" : v.toFixed(d) + u;
+function pintar(e) {
+  f = e;
+  $("modo").textContent = e.simulado ? "SIMULADO" : "HARDWARE";
+  $("sim").hidden = !e.simulado;
+  const clase = {REGANDO: "act", PAUSA: "pausa", REPOSO: "pausa", BLOQUEADA: "alerta", DETENIDA: "alerta",
+                 ENCENDIDA: "act", "MANUAL-ON": "act", APAGADA: "ok", NOCHE: "ok", "MANUAL-OFF": "ok"};
+  [["eB", "Bomba", e.bomba], ["eL", "Lámparas", e.luz], ["eV", "Ventilación", e.ventilacion]].forEach(([id, t, v]) => {
+    $(id).className = clase[v] || ""; $(id).innerHTML = `${t}<b>${v}</b>`; });
+  $("dA").textContent = fmt(e.tempAgua, " °C"); $("dT").textContent = fmt(e.tempAire, " °C");
+  $("dH").textContent = fmt(e.humedad, " %", 0); $("dL").textContent = fmt(e.lux, " lx", 0);
+  $("dN").textContent = fmt(e.nivel, " %", 0);
+  $("dR").textContent = e.ultimaLectura ? new Date(e.ultimaLectura).toLocaleTimeString() : "--";
+  $("nivTxt").textContent = e.nivel == null ? "--" : Math.round(e.nivel) + "%";
+  $("flujo").setAttribute("opacity", e.bomba === "REGANDO" ? 1 : 0);
+  $("bombaC").setAttribute("fill", e.bomba === "REGANDO" ? "#1d6fb8" : e.bomba === "BLOQUEADA" || e.paro ? "#c0392b" : "#5b6770");
+  const luzOn = e.luz === "ENCENDIDA" || e.luz === "MANUAL-ON";
+  lamparas.forEach(l => l.setAttribute("fill", luzOn ? "#ff5fd2" : "#9aa6b2"));
+  brillos.forEach(b => b.setAttribute("opacity", luzOn ? 1 : 0));
+  // cielo según la luz medida
+  const lx = Math.min(1, (e.lux ?? 15000) / 15000);
+  $("c1").setAttribute("stop-color", `rgb(${Math.round(70 + 137 * lx)},${Math.round(90 + 142 * lx)},${Math.round(130 + 125 * lx)})`);
+  $("astroC").setAttribute("fill", e.luz === "NOCHE" ? "#e8eef5" : lx < .5 ? "#c9cfd6" : "#ffd24a");
+  const t = e.tempAire ?? 20, alto = Math.max(8, Math.min(150, (t - 10) / 25 * 150));
+  $("mercurio").setAttribute("y", 150 - alto); $("mercurio").setAttribute("height", alto);
+  $("tTxt").textContent = fmt(e.tempAire, "°C");
+  const sem = (n, k) => leds[n].forEach((c, j) => c.setAttribute("opacity", j === k ? 1 : .18));
+  sem("agua", e.paro ? -1 : e.bomba === "BLOQUEADA" ? 2 : (e.nivel < 40 || e.tempAgua < 18 || e.tempAgua > 24) ? 1 : 0);
+  sem("luz", e.paro ? -1 : luzOn ? 1 : 0);
+  sem("aire", e.paro ? -1 : e.ventilacion === "ENCENDIDA" ? 2 : e.tempAire > 24 ? 1 : 0);
+  $("bLuz").textContent = "Luz: " + (e.luz === "MANUAL-ON" ? "manual ON" : e.luz === "MANUAL-OFF" ? "manual OFF" : "automática");
+  $("bParo").textContent = e.paro ? "Reanudar" : "Paro de emergencia";
+  $("ev").innerHTML = e.eventos.map(x => `<li>${x}</li>`).join("");
+}
+async function actualizar() {
+  try { pintar(await (await fetch("/api/estado")).json()); } catch (_) {}
+  $("hora").textContent = new Date().toLocaleTimeString();
+}
+let token = null; try { token = sessionStorage.getItem("tokRack"); } catch (_) {}
+let pendiente = null;
+async function orden(o) {
+  const r = await fetch("/api/orden", {method: "POST", body: o, headers: token ? {Authorization: "Bearer " + token} : {}});
+  if (r.status === 401) { pendiente = o; $("login").hidden = false; $("msg").textContent = "Escribe el PIN del operador para controlar el rack."; $("pin").focus(); return; }
+  $("msg").textContent = ""; actualizar();
+}
+async function entrar(ev) {
+  ev.preventDefault();
+  const r = await fetch("/api/login", {method: "POST", body: $("pin").value}); $("pin").value = "";
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { $("msg").textContent = d.error || "No se pudo iniciar sesión"; return; }
+  token = d.token; try { sessionStorage.setItem("tokRack", token); } catch (_) {}
+  $("login").hidden = true; $("msg").textContent = "";
+  if (pendiente) { const o = pendiente; pendiente = null; orden(o); }
+}
+setInterval(actualizar, 300); actualizar();
+</script>
+</body>
+</html>

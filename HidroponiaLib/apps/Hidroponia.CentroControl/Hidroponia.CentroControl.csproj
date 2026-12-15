@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <AssemblyName>Hidroponia.CentroControl</AssemblyName>
+    <RootNamespace>Hidroponia.CentroControl</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Hidroponia.Hardware\Hidroponia.Hardware.csproj" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="9.0.0" />
+    <!-- El sensor de nivel y la protección de la bomba se comparten con el panel anterior -->
+    <Compile Include="..\Hidroponia.Panel\NivelAgua.cs" Link="NivelAgua.cs" />
+    <None Include="wwwroot\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

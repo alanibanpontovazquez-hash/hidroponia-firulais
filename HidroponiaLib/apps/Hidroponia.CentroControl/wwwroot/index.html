@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2f6b3a">
+<title>Centro de control · Hidroponía firulais</title>
+<style>
+:root{--verde:#2f7d4f;--verde2:#e6f2e8;--amar:#d69e00;--rojo:#c0392b;--gris:#5b6770;--fondo:#f3f5f2;--tarjeta:#fff;--borde:#dde3dc;--txt:#1e2a22}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--fondo);color:var(--txt)}
+header{background:#2f6b3a;color:#fff;padding:14px 16px}
+header h1{margin:0;font-size:1.15rem}
+header p{margin:2px 0 0;font-size:.85rem;opacity:.85}
+main{max-width:1100px;margin:0 auto;padding:14px;display:grid;gap:14px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+.card{background:var(--tarjeta);border:1px solid var(--borde);border-radius:12px;padding:14px}
+.card h2{margin:0 0 10px;font-size:1rem}
+.lect .nom{font-size:.8rem;color:var(--gris)}
+.lect .val{font-size:1.7rem;font-weight:700;margin:4px 0}
+.lect .msg{font-size:.78rem;color:var(--gris);min-height:2.2em}
+.lect{border-left:6px solid #bbb}
+.verde{border-left-color:var(--verde)}.amarillo{border-left-color:var(--amar)}.rojo,.falla{border-left-color:var(--rojo)}
+.sema{display:flex;gap:18px;flex-wrap:wrap}
+.sema div{text-align:center;font-size:.8rem}
+.foco{width:38px;height:38px;border-radius:50%;margin:0 auto 4px;background:#ccc;border:3px solid #999}
+.foco.verde{background:#3fbf5f}.foco.amarillo{background:#f2c200}.foco.rojo{background:#e74c3c}
+.foco.falla{background:#e74c3c;animation:p 1s infinite}@keyframes p{50%{opacity:.2}}
+.act{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.fila{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.estado{font-weight:700}
+.on{color:var(--verde)}.off{color:var(--gris)}
+.botones{display:flex;gap:6px}
+button{font:inherit;border:1px solid var(--borde);background:#fff;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer}
+button.sel{background:var(--verde);color:#fff;border-color:var(--verde)}
+button:disabled{opacity:.45;cursor:not-allowed}
+input{font:inherit;padding:10px;border:1px solid var(--borde);border-radius:8px;min-height:44px;width:9em}
+.nota{font-size:.8rem;color:var(--gris)}
+.aviso{padding:8px 10px;border-radius:8px;margin:6px 0;font-size:.85rem;background:#fff6dc;border:1px solid #f0d88a}
+.aviso.critico{background:#fde8e6;border-color:#f2b2aa}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+td,th{padding:6px;border-bottom:1px solid var(--borde);text-align:left}
+.ok{color:var(--verde);font-weight:700}.mal{color:var(--rojo);font-weight:700}
+.barra{height:10px;background:#e3e7e2;border-radius:6px;overflow:hidden}
+.barra span{display:block;height:100%;background:var(--verde)}
+footer{text-align:center;font-size:.75rem;color:var(--gris);padding:10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Centro de control · Sistema de Hidroponía Inteligente</h1>
+  <p id="sub">Conectando con firulais…</p>
+</header>
+<main>
+  <section class="card">
+    <div class="fila"><h2 id="planta">Cultivo</h2><span class="nota" id="etapa"></span></div>
+    <div class="barra"><span id="madura" style="width:0"></span></div>
+    <p class="nota" id="cosecha"></p>
+  </section>
+
+  <section class="grid" id="lecturas"></section>
+
+  <section class="card">
+    <h2>Semáforos del rack</h2>
+    <div class="sema" id="semaforos"></div>
+  </section>
+
+  <section class="card">
+    <div class="fila"><h2>Actuadores</h2><span class="nota" id="manual"></span></div>
+    <div class="act">
+      <div class="card"><div class="fila"><b>Bomba (K1)</b><span class="estado" id="bomba">--</span></div>
+        <p class="nota" id="bombaNota"></p>
+        <div class="botones" data-act="bomba"><button data-m="auto">Auto</button><button data-m="on">Encender</button><button data-m="off">Apagar</button></div></div>
+      <div class="card"><div class="fila"><b>Lámparas (K2)</b><span class="estado" id="lamparas">--</span></div>
+        <p class="nota" id="lampNota"></p>
+        <div class="botones" data-act="lamparas"><button data-m="auto">Auto</button><button data-m="on">Encender</button><button data-m="off">Apagar</button></div></div>
+    </div>
+    <div class="fila" style="margin-top:10px" id="sesion">
+      <span class="nota" id="sesTxt">Para usar el control manual inicia sesión con el PIN del operador.</span>
+      <span><input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN"> <button id="entrar">Entrar</button> <button id="salir" hidden>Salir</button></span>
+    </div>
+    <p class="nota">El modo manual dura 15 minutos y luego regresa solo a automático. La bomba nunca enciende si el nivel de agua está bajo, aunque esté en manual.</p>
+  </section>
+
+  <section class="card"><h2>Alertas</h2><div id="alertas"><p class="nota">Sin alertas.</p></div></section>
+
+  <section class="card">
+    <h2>Hilos del centro de control</h2>
+    <table><thead><tr><th>Hilo</th><th>Función</th><th>Estado</th><th>Vueltas</th><th>Errores</th></tr></thead><tbody id="hilos"></tbody></table>
+    <p class="nota" id="nube"></p>
+  </section>
+</main>
+<footer>Equipo 8 · Tópicos Avanzados de Programación · TESE · Página servida por la Raspberry Pi (funciona sin internet)</footer>
+<script>
+const $ = id => document.getElementById(id);
+let token = sessionStorage.getItem('token');   // solo dura mientras la pestaña esté abierta
+let control = false;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const color = e => e === 'verde' || e === 'amarillo' || e === 'rojo' || e === 'falla' ? e : '';
+
+function pintar(r) {
+  const d = r.datos;
+  control = r.controlDisponible;
+  $('sub').textContent = d ? `Actualizado ${new Date(d.actualizado).toLocaleTimeString()}${d.simulado ? ' · MODO SIMULADO' : ''}` : 'Esperando la primera lectura…';
+  if (d) {
+    const c = d.cultivo;
+    $('planta').textContent = `${c.planta} · día ${c.dia}`;
+    $('etapa').textContent = `Etapa: ${c.etapa}`;
+    $('madura').style.width = Math.min(100, c.porcentaje) + '%';
+    $('cosecha').textContent = `Sembrado ${c.siembra} · ${c.porcentaje.toFixed(0)} % del ciclo · cosecha entre ${c.cosechaDesde} y ${c.cosechaHasta}`;
+    $('lecturas').innerHTML = Object.values(d.lecturas).map(l => `
+      <div class="card lect ${color(l.estado)}"><div class="nom">${esc(l.nombre)} · ${esc(l.sensor)}</div>
+      <div class="val">${l.valor ?? '--'} <small>${esc(l.unidad)}</small></div>
+      <div class="msg">${esc(l.error || l.mensaje || '')}</div></div>`).join('');
+    const s = d.semaforos;
+    $('semaforos').innerHTML = [['Agua', s.agua], ['Luz', s.luz], ['Aire', s.aire]]
+      .map(([n, v]) => `<div><div class="foco ${color(v)}"></div>${n}<br><span class="nota">${esc(v || 'apagado')}</span></div>`).join('');
+    const a = d.actuadores;
+    $('bomba').textContent = a.bomba ? 'ENCENDIDA' : 'apagada'; $('bomba').className = 'estado ' + (a.bomba ? 'on' : 'off');
+    $('lamparas').textContent = a.lamparas ? 'ENCENDIDAS' : 'apagadas'; $('lamparas').className = 'estado ' + (a.lamparas ? 'on' : 'off');
+    $('bombaNota').textContent = a.bombaBloqueada ? 'Bloqueada por nivel de agua bajo' : `Riego ${d.riego.minutosAhora} de cada ${d.riego.cicloMin} min`;
+    $('lampNota').textContent = `Horario de luz ${d.horario.inicioLuz}–${d.horario.finLuz}`;
+    $('manual').textContent = a.manualHasta ? `Manual hasta ${new Date(a.manualHasta).toLocaleTimeString()}` : 'Modo automático';
+    for (const g of document.querySelectorAll('.botones')) {
+      const modo = g.dataset.act === 'bomba' ? a.modoBomba : a.modoLamparas;
+      for (const b of g.children) { b.classList.toggle('sel', b.dataset.m === modo); b.disabled = !token || !control; }
+    }
+    $('alertas').innerHTML = d.alertas.length ? d.alertas.map(x => `<div class="aviso ${x.nivel === 'critico' ? 'critico' : ''}"><b>${esc(x.titulo)}</b><br>${esc(x.texto)}</div>`).join('') : '<p class="nota">Sin alertas: todo dentro de rango.</p>';
+  }
+  $('hilos').innerHTML = r.hilos.map(h => `<tr><td>${esc(h.nombre)}</td><td>${esc(h.descripcion)}</td>
+    <td class="${h.activo ? 'ok' : 'mal'}">${h.activo ? 'activo' : 'detenido'}</td><td>${h.vueltas}</td><td title="${esc(h.ultimoError)}">${h.errores}</td></tr>`).join('');
+  $('nube').textContent = r.nube.configurada ? `Nube (GitHub ${r.nube.repo}): ${r.nube.ultima || 'pendiente de la primera subida'}` : 'Nube sin configurar.';
+  $('entrar').hidden = !!token; $('pin').hidden = !!token; $('salir').hidden = !token;
+  $('sesTxt').textContent = !control ? 'Control manual desactivado: falta configurar el PIN en la Raspberry.' : token ? 'Sesión de operador activa (30 min).' : 'Para usar el control manual inicia sesión con el PIN del operador.';
+}
+
+async function actualizar() {
+  try { const r = await fetch('/api/estado', { cache: 'no-store' }); pintar(await r.json()); }
+  catch { $('sub').textContent = 'Sin conexión con firulais. ¿Estás conectado al Wi-Fi del rack?'; }
+}
+
+async function post(ruta, cuerpo) {
+  const h = { 'Content-Type': 'application/json' };
+  if (token) h.Authorization = 'Bearer ' + token;
+  const r = await fetch(ruta, { method: 'POST', headers: h, body: JSON.stringify(cuerpo || {}) });
+  return { ok: r.ok, status: r.status, json: await r.json().catch(() => ({})) };
+}
+
+$('entrar').onclick = async () => {
+  const r = await post('/api/login', { pin: $('pin').value });
+  $('pin').value = '';
+  if (r.ok) { token = r.json.token; sessionStorage.setItem('token', token); }
+  else alert(r.json.error || 'No se pudo iniciar sesión');
+  actualizar();
+};
+$('salir').onclick = async () => { await post('/api/logout'); token = null; sessionStorage.removeItem('token'); actualizar(); };
+for (const g of document.querySelectorAll('.botones'))
+  for (const b of g.children)
+    b.onclick = async () => {
+      const r = await post('/api/control', { actuador: g.dataset.act, modo: b.dataset.m });
+      if (r.status === 401) { token = null; sessionStorage.removeItem('token'); alert('La sesión expiró: vuelve a escribir el PIN'); }
+      else if (!r.ok) alert(r.json.error || 'Error');
+      setTimeout(actualizar, 700);
+    };
+
+actualizar();
+setInterval(actualizar, 2000);
+</script>
+</body>
+</html>
