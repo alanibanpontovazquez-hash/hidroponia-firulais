@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Base de datos del rack hidropónico · Equipo 8</title>
+<style>
+:root{--v:#0b3d2e;--v2:#187a4f;--az:#1d6fb8;--am:#c98a00;--r:#c0392b;--g:#5b6770;--f:#eef2f0;--b:#d6dee6}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--f);color:#1e2a33}
+header{background:var(--v);color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+header h1{margin:0;font-size:1.15rem}
+header small{opacity:.85}
+.archivo{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.archivo label,.archivo a,button{font:inherit;font-size:.86rem;font-weight:600;border:0;border-radius:9px;padding:8px 12px;cursor:pointer;color:#fff;background:var(--v2);text-decoration:none;display:inline-block}
+.archivo label.sec,.archivo a.sec,button.sec{background:rgba(255,255,255,.16)}
+nav{background:#fff;border-bottom:1px solid var(--b);display:flex;gap:2px;overflow-x:auto;padding:0 10px;position:sticky;top:0;z-index:5}
+nav button{background:none;color:var(--g);border-bottom:3px solid transparent;border-radius:0;padding:12px 14px;white-space:nowrap}
+nav button.sel{color:var(--v);border-bottom-color:var(--v2)}
+main{max-width:1200px;margin:0 auto;padding:14px}
+.panel{display:none}.panel.sel{display:block}
+.aviso{background:#fff7e0;border:1px solid #f0d58a;color:#6b4e00;border-radius:10px;padding:10px 12px;font-size:.88rem;margin-bottom:12px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:12px}
+.kpi{background:#fff;border:1px solid var(--b);border-radius:12px;padding:12px}
+.kpi span{display:block;color:var(--g);font-size:.8rem}
+.kpi b{display:block;font-size:1.45rem;margin-top:4px}
+.kpi small{color:var(--g)}
+.card{background:#fff;border:1px solid var(--b);border-radius:12px;padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 10px;font-size:1rem}
+.ayuda{color:var(--g);font-size:.84rem;margin:0 0 10px}
+.tabla{overflow:auto;max-height:520px;border:1px solid #edf1f4;border-radius:8px}
+table{width:100%;border-collapse:collapse;font-size:.82rem}
+th,td{padding:6px 8px;border-bottom:1px solid #edf1f4;text-align:left;white-space:nowrap}
+th{background:#f4f7f5;color:#33433b;position:sticky;top:0}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+.e-ideal{color:var(--v2);font-weight:600}.e-precaucion{color:var(--am);font-weight:600}.e-critico{color:var(--r);font-weight:600}
+.barra{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+select,input[type=date],textarea{font:inherit;font-size:.88rem;padding:7px 9px;border:1px solid var(--b);border-radius:8px;background:#fff}
+textarea{width:100%;min-height:110px;font-family:ui-monospace,Consolas,monospace}
+.graf{position:relative;height:280px}
+.rack{display:grid;grid-template-columns:70px repeat(5,1fr);gap:8px;align-items:stretch}
+.rack .niv{display:flex;align-items:center;font-weight:700;color:var(--g)}
+.planta{background:#eaf6ef;border:1px solid #bfe0cc;border-radius:10px;padding:8px;font-size:.78rem;text-align:center}
+.planta b{display:block;font-size:1.3rem}
+.planta.replantada{background:#fff4dc;border-color:#f0d58a}
+.chip{display:inline-block;background:#e7eeea;color:var(--v);border-radius:999px;padding:3px 9px;font-size:.78rem;margin:2px;cursor:pointer;border:0;font-weight:600}
+.err{color:var(--r);font-size:.86rem}
+.pag{display:flex;gap:6px;align-items:center;font-size:.85rem;margin-top:8px}
+.pag button{padding:5px 10px}
+footer{text-align:center;color:var(--g);font-size:.75rem;padding:16px}
+#cargando{padding:60px;text-align:center;color:var(--g)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Base de datos del rack hidropónico «firulais»</h1><small id="sub">Equipo 8 · TESE · SQLite en el navegador</small></div>
+  <div class="archivo">
+    <label class="sec" title="Abre la base real copiada de la Raspberry">Abrir otra base (.db)<input type="file" id="abrir" accept=".db,.sqlite,.sqlite3" hidden></label>
+    <a class="sec" id="descargar" download="hidroponia.db">Descargar .db</a>
+  </div>
+</header>
+<nav id="tabs">
+  <button data-p="resumen" class="sel">Resumen</button>
+  <button data-p="graficas">Gráficas</button>
+  <button data-p="tablas">Tablas</button>
+  <button data-p="rack">Plantas del rack</button>
+  <button data-p="sensores">Sensores y umbrales</button>
+  <button data-p="sql">Consulta SQL</button>
+</nav>
+<main>
+  <div id="cargando">Cargando la base de datos…</div>
+  <div id="avisoDatos" class="aviso" hidden></div>
+
+  <section class="panel sel" id="p-resumen">
+    <div class="grid" id="kpis"></div>
+    <div class="card"><h2>Promedios por día <small style="color:var(--g);font-weight:400">(vista v_resumen_diario)</small></h2>
+      <div class="tabla" id="tResumen"></div></div>
+    <div class="card"><h2>Últimos eventos <small style="color:var(--g);font-weight:400">(tabla eventos_centro)</small></h2>
+      <div class="tabla" id="tEventos" style="max-height:300px"></div></div>
+  </section>
+
+  <section class="panel" id="p-graficas">
+    <div class="barra">
+      <label>Periodo
+        <select id="periodo"><option value="1">Último día</option><option value="3">3 días</option><option value="7" selected>7 días</option><option value="0">Todo</option></select>
+      </label>
+    </div>
+    <div class="card"><h2>Temperatura del agua y del aire (°C)</h2><div class="graf"><canvas id="gTemp"></canvas></div></div>
+    <div class="card"><h2>Humedad (%) y nivel del tanque (%)</h2><div class="graf"><canvas id="gHum"></canvas></div></div>
+    <div class="card"><h2>Luz (lx), lámparas y bomba</h2><div class="graf"><canvas id="gLuz"></canvas></div></div>
+  </section>
+
+  <section class="panel" id="p-tablas">
+    <div class="barra">
+      <label>Tabla o vista <select id="selTabla"></select></label>
+      <label id="lblFecha" hidden>Día <input type="date" id="fecha"></label>
+      <span class="ayuda" id="infoTabla" style="margin:0"></span>
+    </div>
+    <div class="tabla" id="tTabla"></div>
+    <div class="pag"><button class="sec" style="color:var(--v);background:#e7eeea" id="ant">← Anterior</button><span id="pagina"></span><button class="sec" style="color:var(--v);background:#e7eeea" id="sig">Siguiente →</button></div>
+  </section>
+
+  <section class="panel" id="p-rack">
+    <div class="card"><h2>Plantas por nivel y posición <small style="color:var(--g);font-weight:400">(vista v_cultivos)</small></h2>
+      <p class="ayuda">Días desde la siembra y etapa calculados con la fecha del último registro.</p>
+      <div class="rack" id="rack"></div></div>
+    <div class="card"><h2>Etapas del cultivo</h2><div class="tabla" id="tEtapas"></div></div>
+  </section>
+
+  <section class="panel" id="p-sensores">
+    <div class="card"><h2>Sensores y sus umbrales <small style="color:var(--g);font-weight:400">(vista v_sensores_umbrales)</small></h2><div class="tabla" id="tSensores"></div></div>
+    <div class="card"><h2>Actuadores</h2><div class="tabla" id="tActuadores"></div></div>
+  </section>
+
+  <section class="panel" id="p-sql">
+    <div class="card"><h2>Consulta SQL</h2>
+      <p class="ayuda">La consulta corre en tu navegador sobre una copia de la base: puedes probar cualquier SQL; los cambios no se guardan en el archivo.</p>
+      <div id="ejemplos" style="margin-bottom:8px"></div>
+      <textarea id="consulta">SELECT dia, agua_prom, aire_prom, humedad_prom, nivel_min
+FROM v_resumen_diario
+ORDER BY dia DESC;</textarea>
+      <div class="barra" style="margin-top:8px"><button id="ejecutar">Ejecutar</button><span class="ayuda" id="sqlInfo" style="margin:0"></span></div>
+      <div class="tabla" id="tSql"></div></div>
+  </section>
+</main>
+<footer>Equipo 8 · Tópicos Avanzados de Programación · TESE · La base se lee con sql.js (SQLite compilado a WebAssembly) y las gráficas con Chart.js</footer>
+
+<script src="lib/sql-wasm.js"></script>
+<script src="lib/chart.umd.min.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+let SQL, bd, urlDescarga = null, graficas = {};
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+
+// ---------- utilidades de consulta
+function q(sql, params) {
+  const st = bd.prepare(sql); if (params) st.bind(params);
+  const cols = st.getColumnNames(), filas = [];
+  while (st.step()) filas.push(st.get());
+  st.free(); return {cols, filas};
+}
+const existe = n => q("SELECT 1 FROM sqlite_master WHERE name = ?", [n]).filas.length > 0;
+const uno = (sql, p) => { const r = q(sql, p); return r.filas.length ? r.filas[0][0] : null; };
+function tablaHTML({cols, filas}) {
+  if (!cols.length) return `<p class="ayuda" style="padding:10px">Sin resultados</p>`;
+  return `<table><thead><tr>${cols.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>` +
+    filas.map(f => `<tr>${f.map((v, i) => {
+      if (v === null) return `<td style="color:#aab">—</td>`;
+      if (typeof v === "number") return `<td class="num">${Number.isInteger(v) ? v : v.toFixed(2)}</td>`;
+      if (cols[i] === "estado_general") return `<td class="e-${esc(v)}">${esc(v)}</td>`;
+      return `<td>${esc(v)}</td>`;
+    }).join("")}</tr>`).join("") + "</tbody></table>";
+}
+function pintar(id, sql, p) { try { $(id).innerHTML = tablaHTML(q(sql, p)); } catch (e) { $(id).innerHTML = `<p class="err">${esc(e.message)}</p>`; } }
+
+// ---------- carga
+async function cargar(bytes, nombre) {
+  if (bd) bd.close();
+  bd = new SQL.Database(bytes);
+  if (!existe("registros")) { alert("Ese archivo no tiene la tabla «registros» del rack."); }
+  if (urlDescarga) URL.revokeObjectURL(urlDescarga);
+  urlDescarga = URL.createObjectURL(new Blob([bytes], {type: "application/x-sqlite3"}));
+  $("descargar").href = urlDescarga; $("descargar").download = nombre;
+  $("sub").textContent = `Equipo 8 · TESE · archivo: ${nombre} (${(bytes.length / 1024).toFixed(0)} KB)`;
+  const nota = existe("config") ? uno("SELECT valor FROM config WHERE clave = 'datos'") : null;
+  $("avisoDatos").hidden = !nota;
+  if (nota) $("avisoDatos").textContent = "⚠ " + nota + ". Para ver los datos reales, copia la base de la Raspberry y ábrela con «Abrir otra base».";
+  $("cargando").hidden = true;
+  todo();
+}
+function todo() { resumen(); graficar(); listaTablas(); rack(); sensores(); ejemplos(); ejecutar(); }
+
+// ---------- resumen
+function resumen() {
+  if (!existe("registros")) { $("kpis").innerHTML = ""; return; }
+  const a = q("SELECT fecha, temp_agua, temp_aire, humedad, luz, nivel_agua, estado_general, bomba, lamparas FROM registros ORDER BY fecha DESC LIMIT 1").filas[0] || [];
+  const n = uno("SELECT COUNT(*) FROM registros"), ini = uno("SELECT MIN(fecha) FROM registros"), fin = uno("SELECT MAX(fecha) FROM registros");
+  const crit = uno("SELECT COUNT(*) FROM registros WHERE estado_general = 'critico'");
+  const f = (v, u, d = 1) => v == null ? "—" : (+v).toFixed(d) + u;
+  $("kpis").innerHTML = [
+    ["Agua", f(a[1], " °C"), "DS18B20"], ["Aire", f(a[2], " °C", 0), "DHT11"], ["Humedad", f(a[3], " %", 0), "DHT11"],
+    ["Luz", f(a[4], " lx", 0), "BH1750"], ["Nivel del tanque", f(a[5], " %", 0), "HW-038 + ADS1115"],
+    ["Estado", `<span class="e-${esc(a[6] || "")}">${esc(a[6] || "—")}</span>`, `bomba ${a[7] ? "ON" : "OFF"} · lámparas ${a[8] ? "ON" : "OFF"}`],
+    ["Registros", n.toLocaleString(), `${(ini || "").slice(0, 10)} → ${(fin || "").slice(0, 10)}`],
+    ["Lecturas críticas", crit.toLocaleString(), n ? (100 * crit / n).toFixed(1) + " % del total" : ""],
+  ].map(([t, v, s]) => `<div class="kpi"><span>${t}</span><b>${v}</b><small>${s}</small></div>`).join("");
+  if (existe("v_resumen_diario")) pintar("tResumen", "SELECT * FROM v_resumen_diario ORDER BY dia DESC");
+  else pintar("tResumen", `SELECT substr(fecha,1,10) AS dia, COUNT(*) AS lecturas, ROUND(AVG(temp_agua),1) AS agua_prom, ROUND(AVG(temp_aire),1) AS aire_prom,
+      ROUND(AVG(humedad),0) AS humedad_prom, ROUND(MAX(luz),0) AS luz_max, ROUND(MIN(nivel_agua),0) AS nivel_min FROM registros GROUP BY dia ORDER BY dia DESC`);
+  if (existe("eventos_centro")) pintar("tEventos", "SELECT fecha, tipo, detalle FROM eventos_centro ORDER BY fecha DESC LIMIT 60");
+  else $("tEventos").innerHTML = `<p class="ayuda" style="padding:10px">Esta base no tiene eventos.</p>`;
+}
+
+// ---------- gráficas
+function graficar() {
+  if (!existe("registros")) return;
+  const dias = +$("periodo").value;
+  const r = q(`SELECT fecha, temp_agua, temp_aire, humedad, nivel_agua, luz, lamparas, bomba FROM registros
+               ${dias ? "WHERE fecha >= datetime((SELECT MAX(fecha) FROM registros), ?)" : ""} ORDER BY fecha`, dias ? [`-${dias} days`] : undefined);
+  // con muchos puntos se promedia por hora para que la gráfica siga fluida
+  let filas = r.filas;
+  if (filas.length > 900) {
+    const g = new Map();
+    for (const f of filas) { const k = f[0].slice(0, 13); if (!g.has(k)) g.set(k, []); g.get(k).push(f); }
+    filas = [...g.entries()].map(([k, fs]) => [k + ":00", ...[1, 2, 3, 4, 5, 6, 7].map(i => { const v = fs.map(x => x[i]).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; })]);
+  }
+  const et = filas.map(f => f[0].slice(5, 16).replace("T", " "));
+  const col = i => filas.map(f => f[i]);
+  const base = (series, ejes) => ({type: "line", data: {labels: et, datasets: series},
+    options: {animation: false, maintainAspectRatio: false, interaction: {mode: "index", intersect: false}, elements: {point: {radius: 0}},
+      plugins: {legend: {position: "bottom"}}, scales: {x: {ticks: {maxTicksLimit: 10}}, ...ejes}}});
+  const dibujar = (id, cfg) => { graficas[id]?.destroy(); graficas[id] = new Chart($(id), cfg); };
+  dibujar("gTemp", base([
+    {label: "Agua (DS18B20)", data: col(1), borderColor: "#1d6fb8", borderWidth: 2},
+    {label: "Aire (DHT11)", data: col(2), borderColor: "#c0392b", borderWidth: 2}], {y: {title: {display: true, text: "°C"}}}));
+  dibujar("gHum", base([
+    {label: "Humedad (%)", data: col(3), borderColor: "#18a3a3", borderWidth: 2},
+    {label: "Nivel del tanque (%)", data: col(4), borderColor: "#7b4fb0", borderWidth: 2}], {y: {min: 0, max: 100}}));
+  dibujar("gLuz", base([
+    {label: "Luz (lx)", data: col(5), borderColor: "#e0a100", borderWidth: 2, yAxisID: "y"},
+    {label: "Lámparas encendidas", data: col(6), borderColor: "#ff5fd2", borderWidth: 1.5, stepped: true, yAxisID: "y1"},
+    {label: "Bomba encendida", data: col(7), borderColor: "#187a4f", borderWidth: 1, stepped: true, yAxisID: "y1"}],
+    {y: {title: {display: true, text: "lx"}}, y1: {position: "right", min: 0, max: 1.2, grid: {drawOnChartArea: false}, ticks: {stepSize: 1, callback: v => v === 1 ? "ON" : v === 0 ? "OFF" : ""}}}));
+}
+$("periodo").onchange = graficar;
+
+// ---------- tablas con paginación
+let pag = 0; const POR = 50;
+function listaTablas() {
+  const t = q("SELECT name, type FROM sqlite_master WHERE type IN ('table','view') AND name NOT LIKE 'sqlite_%' ORDER BY type, name").filas;
+  $("selTabla").innerHTML = t.map(([n, ty]) => `<option value="${esc(n)}">${esc(n)}${ty === "view" ? " (vista)" : ""}</option>`).join("");
+  if (t.some(x => x[0] === "registros")) $("selTabla").value = "registros";
+  pag = 0; verTabla();
+}
+function verTabla() {
+  const n = $("selTabla").value; if (!n) return;
+  const conFecha = ["registros", "eventos_centro"].includes(n);
+  $("lblFecha").hidden = !conFecha;
+  const filtro = conFecha && $("fecha").value ? ` WHERE fecha LIKE ?` : "";
+  const p = filtro ? [$("fecha").value + "%"] : [];
+  const total = uno(`SELECT COUNT(*) FROM "${n.replace(/"/g, '""')}"${filtro}`, p.length ? p : undefined);
+  const orden = conFecha ? " ORDER BY fecha DESC" : "";
+  pintar("tTabla", `SELECT * FROM "${n.replace(/"/g, '""')}"${filtro}${orden} LIMIT ${POR} OFFSET ${pag * POR}`, p.length ? p : undefined);
+  const paginas = Math.max(1, Math.ceil(total / POR));
+  $("pagina").textContent = `Página ${pag + 1} de ${paginas}`;
+  $("infoTabla").textContent = `${total.toLocaleString()} filas`;
+  $("ant").disabled = pag === 0; $("sig").disabled = pag >= paginas - 1;
+}
+$("selTabla").onchange = () => { pag = 0; verTabla(); };
+$("fecha").onchange = () => { pag = 0; verTabla(); };
+$("ant").onclick = () => { pag--; verTabla(); };
+$("sig").onclick = () => { pag++; verTabla(); };
+
+// ---------- rack
+function rack() {
+  if (!existe("v_cultivos")) { $("rack").innerHTML = `<p class="ayuda">Esta base no tiene la tabla de cultivos.</p>`; $("tEtapas").innerHTML = ""; return; }
+  const c = q("SELECT nivel_rack, posicion, variedad, dias, etapa, estado, fecha_siembra FROM v_cultivos").filas;
+  let h = "";
+  for (const n of [3, 2, 1]) {
+    h += `<div class="niv">Nivel ${n}</div>`;
+    for (let p = 1; p <= 5; p++) {
+      const f = c.find(x => x[0] === n && x[1] === p);
+      h += f ? `<div class="planta ${f[5] === "replantada" ? "replantada" : ""}" title="${esc(f[2])} · sembrada ${esc(f[6])}">🥬<b>${f[3]} d</b>${esc(f[4] || "")}${f[5] !== "creciendo" ? `<br><small>${esc(f[5])}</small>` : ""}</div>` : `<div class="planta" style="opacity:.4">vacío</div>`;
+    }
+  }
+  $("rack").innerHTML = h;
+  pintar("tEtapas", "SELECT nombre, dia_inicio, dia_fin, horas_luz, descripcion FROM etapas ORDER BY dia_inicio");
+}
+function sensores() {
+  if (existe("v_sensores_umbrales")) pintar("tSensores", "SELECT * FROM v_sensores_umbrales"); else $("tSensores").innerHTML = `<p class="ayuda" style="padding:10px">Esta base no tiene el catálogo de sensores.</p>`;
+  if (existe("actuadores")) pintar("tActuadores", "SELECT nombre, relevador, gpio, pin_fisico, carga, voltaje FROM actuadores"); else $("tActuadores").innerHTML = "";
+}
+
+// ---------- consulta SQL libre
+const EJ = [
+  ["Promedio por día", "SELECT dia, agua_prom, aire_prom, humedad_prom, nivel_min\nFROM v_resumen_diario\nORDER BY dia DESC;"],
+  ["Lecturas críticas", "SELECT fecha, temp_agua, temp_aire, humedad, nivel_agua\nFROM registros\nWHERE estado_general = 'critico'\nORDER BY fecha DESC;"],
+  ["Horas de bomba por día", "SELECT substr(fecha,1,10) AS dia,\n       SUM(bomba) * 15 / 60.0 AS horas_bomba,\n       SUM(lamparas) * 15 / 60.0 AS horas_lamparas\nFROM registros\nGROUP BY dia ORDER BY dia;"],
+  ["Máximo de temperatura", "SELECT fecha, temp_aire\nFROM registros\nORDER BY temp_aire DESC\nLIMIT 10;"],
+  ["Eventos de seguridad", "SELECT fecha, detalle\nFROM eventos_centro\nWHERE tipo = 'seguridad'\nORDER BY fecha;"],
+  ["Plantas por etapa", "SELECT etapa, COUNT(*) AS plantas\nFROM v_cultivos\nGROUP BY etapa;"],
+  ["Estructura de las tablas", "SELECT name, sql\nFROM sqlite_master\nWHERE type IN ('table','view');"],
+];
+function ejemplos() { $("ejemplos").innerHTML = EJ.map((e, i) => `<button class="chip" data-i="${i}">${e[0]}</button>`).join(""); }
+$("ejemplos").onclick = e => { const b = e.target.closest("[data-i]"); if (b) { $("consulta").value = EJ[b.dataset.i][1]; ejecutar(); } };
+function ejecutar() {
+  const sql = $("consulta").value.trim(); if (!sql) return;
+  const t0 = performance.now();
+  try {
+    const res = bd.exec(sql);
+    const r = res.length ? {cols: res[res.length - 1].columns, filas: res[res.length - 1].values} : {cols: [], filas: []};
+    $("tSql").innerHTML = tablaHTML(r);
+    $("sqlInfo").textContent = `${r.filas.length} filas · ${(performance.now() - t0).toFixed(1)} ms`;
+  } catch (e) { $("tSql").innerHTML = `<p class="err" style="padding:10px">${esc(e.message)}</p>`; $("sqlInfo").textContent = ""; }
+}
+$("ejecutar").onclick = ejecutar;
+$("consulta").addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) ejecutar(); });
+
+// ---------- pestañas y abrir archivo
+document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("sel", x === b));
+  document.querySelectorAll(".panel").forEach(p => p.classList.toggle("sel", p.id === "p-" + b.dataset.p));
+  if (b.dataset.p === "graficas") Object.values(graficas).forEach(g => g.resize());
+});
+$("abrir").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { await cargar(new Uint8Array(await f.arrayBuffer()), f.name); }
+  catch (err) { alert("No se pudo abrir: " + err.message); }
+};
+
+(async () => {
+  try {
+    SQL = await initSqlJs({locateFile: f => "lib/" + f});
+    const r = await fetch("hidroponia.db", {cache: "no-store"});
+    if (!r.ok) throw new Error("No se encontró hidroponia.db junto a la página");
+    await cargar(new Uint8Array(await r.arrayBuffer()), "hidroponia.db");
+  } catch (e) {
+    $("cargando").innerHTML = `<p class="err">${esc(e.message)}</p><p class="ayuda">Si abriste el archivo con doble clic, usa «Abrir otra base (.db)» o súbela a un servidor web (GitHub Pages).</p>`;
+    if (SQL) $("cargando").innerHTML += "";
+  }
+})();
+</script>
+</body>
+</html>

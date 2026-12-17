@@ -5,3 +5,4 @@ obj/
 *.db-shm
 centro.env
 *.env
+!docs/bd/hidroponia.db

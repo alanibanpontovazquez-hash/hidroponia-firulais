@@ -6,6 +6,7 @@ Profesora: Alejandra González Sánchez
 Rack hidropónico NFT de lechuga romana controlado por una **Raspberry Pi 4 Model B (2 GB)** con un **centro de control concurrente en C# (.NET 10)** y una **web de monitoreo del ciclo de vida** publicada en GitHub Pages.
 
 - 🌐 **Monitoreo en la nube (celular, desde cualquier lugar):** https://alanibanpontovazquez-hash.github.io/hidroponia-firulais/
+- 🗄️ **Base de datos en la web:** https://alanibanpontovazquez-hash.github.io/hidroponia-firulais/bd/
 - 🧭 **Portal del rack (todo con botones):** http://10.42.0.1:8000 — elegir qué programa controla el rack, probar hardware, ver registros, reiniciar o apagar
 - 📶 **Centro de control:** http://10.42.0.1:8080 · **Control del rack (lógica de la puerta automática):** http://10.42.0.1:8091 · **Puerta automática (simulación):** http://10.42.0.1:8090 · **Editor de figuras (computación gráfica):** http://10.42.0.1:8092
 - 📊 Páginas locales que ya existían: http://10.42.0.1 (panel) y http://10.42.0.1:5001 (dashboard Flask)
@@ -39,6 +40,8 @@ Cada recurso tiene **un solo hilo dueño**; los hilos se comunican con un canal 
 | `apps/PuertaAutomatica` | Simulación de puerta automática con 3 hilos · puerto 8090 |
 | `apps/Hidroponia.Figuras` | Editor de figuras geométricas con bindeo de datos (computación gráfica) · puerto 8092 |
 | `docs/` | Página de GitHub Pages (monitoreo del ciclo de vida) |
+| `docs/bd/` | Página que lee la base SQLite en el navegador (sql.js): resumen, gráficas, tablas, plantas y consultas SQL |
+| `basedatos/crear_bd.py` | Crea `hidroponia.db` con el catálogo del rack y 21 días de datos de ejemplo (simulados) |
 | `instalador/` | `instalar_todo_portal.sh` (todo: portal, centro, control del rack y puerta), `instalar_centro.sh` y `seguridad.sh` |
 | rama `datos` | `estado.json` y `ciclo_vida.json` que sube la Raspberry cada 5 min |
 
